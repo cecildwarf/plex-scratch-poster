@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=31" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=32" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -286,7 +286,7 @@ async function viewWizard() {
       const failed = Object.entries(r.results).filter(([, v]) => !v.ok);
       if (failed.length) {
         toast('One key was rejected.');
-      } else toast('Keys saved ✦');
+      } else toast('Keys saved');
       navigate('home');
     } catch (e) { errorView(e, viewWizard); }
   };
@@ -449,7 +449,7 @@ async function viewCreate() {
     <div class="toggle-row"><div><div class="t-title">Include TV series</div></div>
       <button class="switch" id="tg-tv" role="switch" aria-checked="false" aria-label="Include TV"></button></div>
     <p class="preview-count" id="preview">Counting…</p>
-    <button class="btn" id="create-btn" style="width:100%">Generate my chart ✦</button>
+    <button class="btn" id="create-btn" style="width:100%">Generate my chart</button>
     <div id="create-msg"></div></div>`;
 
   const filters = () => ({
@@ -513,7 +513,7 @@ async function viewCreate() {
       const r = await api('/api/charts', { method: 'POST', body: {
         title, filters: chosen,
       } });
-      toast('Chart ready ✦');
+      toast('Chart ready');
       navigate('board', r.chart.id);
     } catch (e) { errorView(e, viewCreate); }
   };
@@ -590,7 +590,7 @@ function renderBoard(keepScroll = false) {
       <div class="plaque-rule"></div>
       <div class="goal-line">Scratched <span class="goal-line-pct">${chart.progressPct}%</span></div>
       ${chart.ready && chart.mine
-        ? `<button class="ready-btn" id="ready-btn">✦ ${chart.ready} ready to scratch ↓</button>` : ''}
+        ? `<button class="ready-btn" id="ready-btn">${chart.ready} ready to scratch ↓</button>` : ''}
       <div class="progress-track goal-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
       ${chart.mine ? `<button class="btn spin-btn plaque-spin" id="roulette-btn">Spin a random pick</button>` : ''}
     </div>`;
@@ -698,7 +698,7 @@ function openDetail(item) {
         { method: 'POST' })).chart;
       closeModal(); renderBoard(true);
       const updated = state.chart.items.find(i => i.id === item.id);
-      if (updated.state === 'ready') toast('✦ Ready to scratch');
+      if (updated.state === 'ready') toast('Ready to scratch');
     } catch (e) { toast(e.message); }
   };
 }
@@ -707,7 +707,7 @@ function openDetail(item) {
 function openScratch(item) {
   const chart = state.chart;
   const modal = openModal(`
-    <h2>✦ #${item.rank} ${esc(item.title)}</h2>
+    <h2>#${item.rank} ${esc(item.title)}</h2>
     <div class="scratch-stage">${stickerHtml(item)}<canvas id="scratch-canvas"></canvas></div>
     <p class="sub" id="scratch-pct">0% scratched</p>
     <div class="trivia" id="scratch-trivia" hidden></div>
@@ -734,7 +734,7 @@ function openScratch(item) {
   const finish = async () => {
     if (revealed) return;
     revealed = true;
-    modal.querySelector('#scratch-pct').textContent = 'Revealed! ✦';
+    modal.querySelector('#scratch-pct').textContent = 'Revealed!';
     loadTrivia(chart, item, modal.querySelector('#scratch-trivia'));
     canvas.style.transition = 'opacity .5s';
     canvas.style.opacity = '0';
@@ -949,7 +949,7 @@ async function viewSettings() {
       try {
         const r = await api('/api/setup/keys', { method: 'POST', body: { [provider + 'Key']: key } });
         const result = r.results[provider];
-        if (result?.ok) { toast('Key saved ✦'); viewSettings(); }
+        if (result?.ok) { toast('Key saved'); viewSettings(); }
         else msg.textContent = '✗ ' + (result?.message || 'Key rejected.');
       } catch (e) { msg.textContent = '✗ ' + e.message; }
     };
@@ -1002,7 +1002,7 @@ async function loadTrivia(chart, item, el) {
   try {
     const r = await api(`/api/charts/${chart.id}/items/${item.id}/trivia`);
     if (!r.fact) return;
-    el.innerHTML = `<b>✦ Did you know?</b> ${esc(r.fact)}` +
+    el.innerHTML = `<b>Did you know?</b> ${esc(r.fact)}` +
       (r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Wikipedia</a>` : '');
     el.hidden = false;
   } catch {}
