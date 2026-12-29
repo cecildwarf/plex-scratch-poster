@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=40" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=41" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1031,7 +1031,7 @@ async function viewAchievements() {
         <button class="tile ach-tile ${a.state}" data-ach="${a.id}">
           <div class="tile-face">
             ${a.state==='scratched'
-              ? `<div class="ach-badge">${a.icon}</div>`
+              ? badgeArt(a,false)
               : a.state==='ready'
                 ? `<div class="ach-foil"><span>SCRATCH</span></div>`
                 : `<div class="ach-locked">?</div>`}
@@ -1050,13 +1050,40 @@ async function viewAchievements() {
     };
   });
 }
+
+function badgeArt(a, big) {
+  const cat = a.id.split('-')[0];
+  const colors = { scratch:['#f6dd9a','#b57f2a'], charts:['#9ad1f6','#2a5eb5'],
+    finished:['#ffe9a8','#c9973f'], top:['#f6a8d8','#a52a7a'], rank:['#ffd76a','#b57f2a'],
+    decade:['#c8b8f6','#5e2ab5'], decades:['#c8b8f6','#5e2ab5'], genre:['#a8f6c8','#2ab57a'],
+    genres:['#a8f6c8','#2ab57a'], rating:['#f6c8a8','#b56a2a'], spin:['#a8e8f6','#2a8ab5'],
+    ready:['#f6f0a8','#b5a52a'], tv:['#a8b8f6','#2a3eb5'], movies:['#f6a8a8','#b52a2a'],
+    distinct:['#d8f6a8','#6ab52a'], day:['#ffb37a','#c2501a'], days:['#a8f6e8','#2ab5a5'] };
+  const [light, dark] = colors[cat] || ['#e6c87a','#8a6a2a'];
+  const label = /^\d/.test(a.name) ? a.name.split(' ')[0]
+    : cat==='decade' ? a.name : a.target > 1 ? String(a.target) : '';
+  const uid = a.id.replace(/[^a-z0-9]/g,'') + (big?'b':'');
+  return `<svg class="badge-svg" viewBox="0 0 100 112" role="img" aria-label="${esc(a.name)}">
+    <defs><radialGradient id="g${uid}" cx="38%" cy="30%">
+      <stop offset="0%" stop-color="${light}"/><stop offset="70%" stop-color="${dark}"/>
+      <stop offset="100%" stop-color="#3a2a08"/></radialGradient></defs>
+    <path d="M32 78 L22 108 L38 100 L46 110 L50 84 Z" fill="#7a1f2b"/>
+    <path d="M68 78 L78 108 L62 100 L54 110 L50 84 Z" fill="#5e1620"/>
+    <circle cx="50" cy="46" r="40" fill="url(#g${uid})" stroke="#f6dd9a" stroke-width="2.5"/>
+    <circle cx="50" cy="46" r="33" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="50" y="${label?44:58}" text-anchor="middle" font-size="${label?30:38}">${a.icon}</text>
+    ${label?`<text x="50" y="70" text-anchor="middle" font-family="Georgia,serif" font-weight="900"
+      font-size="${label.length>4?13:17}" fill="#fff8e1" stroke="rgba(0,0,0,.35)" stroke-width=".6">${esc(label)}</text>`:''}
+  </svg>`;
+}
+
 function achievementArt(a) {
   if (a.notable?.backdrop || a.notable?.logo)
     return `<div class="sticker" style="background:radial-gradient(circle at 50% 30%,#3a2a5e,#14101f 75%)">
       ${a.notable.backdrop?`<img class="bg-art" src="${esc(a.notable.backdrop)}" alt="" onerror="this.remove()">`:''}
       ${a.notable.logo?`<img class="logo-art" src="${esc(a.notable.logo)}" alt="" onerror="this.remove()">`:''}
-      <div class="ach-big-badge">${a.icon}</div></div>`;
-  return `<div class="sticker ach-plain"><div class="ach-big-badge">${a.icon}</div></div>`;
+      <div class="ach-big-badge">${badgeArt(a,true)}</div></div>`;
+  return `<div class="sticker ach-plain"><div class="ach-big-badge">${badgeArt(a,true)}</div></div>`;
 }
 function openAchievementDetail(a) {
   const modal = openModal(`
