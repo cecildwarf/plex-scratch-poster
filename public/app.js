@@ -508,7 +508,7 @@ function renderBoard(keepScroll = false) {
   app.innerHTML = `
     <div class="board-head">
       <h1>${esc(chart.title)}</h1>
-      ${chart.mine ? `<button class="btn teal small" id="roulette-btn">🎡 Roulette</button>
+      ${chart.mine ? `<button class="btn teal small" id="roulette-btn">🎡 Spin a random pick</button>
         <button class="btn secondary small" id="refresh-btn">↻ Check watches</button>` : ''}
     </div>
     <p class="sub">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}
