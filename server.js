@@ -776,15 +776,19 @@ async function handleApi(req, res, url) {
     const charts = db.prepare('SELECT * FROM charts WHERE owner_id=?').all(user.id);
     const items = db.prepare(`SELECT ci.*, l.genres_json, l.content_rating
       FROM chart_items ci JOIN charts c ON c.id=ci.chart_id
-      LEFT JOIN library_items l ON l.guid=ci.guid WHERE c.owner_id=?`).all(user.id)
+      LEFT JOIN library_items l ON l.guid=ci.guid LEFT JOIN user_state us ON us.guid=ci.guid AND us.user_id=c.owner_id WHERE c.owner_id=?`).all(user.id)
       .map(r => ({ chartId:r.chart_id, rank:r.rank, guid:r.guid, type:r.type,
-        title:r.title, year:r.year, state:r.state, scratchedAt:r.scratched_at,
+        title:r.title, year:r.year, state:r.state, scratchedAt:r.scratched_at, unlockedAt:r.unlocked_at, lastViewedAt:r.last_viewed_at,
         genres: JSON.parse(r.genres_json||'[]'), contentRating:r.content_rating,
         score: JSON.parse(r.score_json||'null')?.total || null,
         boost: JSON.parse(r.score_json||'null')?.boost || 0 }));
     const spins = db.prepare(`SELECT COUNT(*) n FROM spin_history sh
       JOIN charts c ON c.id=sh.chart_id WHERE c.owner_id=?`).get(user.id).n;
-    const stats = buildStats({ charts, items, spins });
+    const library = db.prepare(`SELECT l.guid,l.title,COALESCE(us.view_count,0) vc
+      FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
+      WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
+      .map(r=>({guid:r.guid,title:r.title,watched:r.vc>0}));
+    const stats = buildStats({ charts, items, spins, library });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));
     const art = new Map(db.prepare('SELECT * FROM artwork').all().map(r=>[r.guid,r]));

@@ -116,7 +116,7 @@ add('boosted-10','Crowd Pleaser','Scratch 10 boosted tiles','🎉',
 add('tv-chart','Mixed Chart','Finish a chart that includes TV shows','📺',
   s=>cnt(s.finishedTvCharts,1));
 
-function buildStats({ charts, items, spins }) {
+function buildStats({ charts, items, spins, library }) {
   const scratched = items.filter(i=>i.state==='scratched')
     .sort((a,b)=>(a.scratchedAt||0)-(b.scratchedAt||0));
   const byChart = new Map();
@@ -137,7 +137,7 @@ function buildStats({ charts, items, spins }) {
     days.set(d,(days.get(d)||0)+1);
   }
   return {
-    charts, scratched, spins,
+    charts, scratched, spins, library: library||[],
     finishedCharts, finishedTvCharts,
     unlocked: items.filter(i=>i.state!=='locked').length,
     distinct: new Set(scratched.map(i=>i.guid)).size,
@@ -158,6 +158,86 @@ function buildStats({ charts, items, spins }) {
       } return best; },
   };
 }
+
+/* ---- unique challenges replacing dull number-climbers ---- */
+const TZ='America/Denver';
+const parts = sec => { if(!sec) return null;
+  const p={}; for(const x of new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',hourCycle:'h23',month:'numeric',weekday:'short'}).formatToParts(new Date(sec*1000))) p[x.type]=x.value;
+  return {hour:+p.hour%24, month:+p.month, weekday:p.weekday}; };
+const watchedAt = i => i.lastViewedAt || i.unlockedAt || i.scratchedAt;
+const atHour = (lo,hi) => s => { const it=s.scratched.find(i=>{const p=parts(watchedAt(i));return p&&p.hour>=lo&&p.hour<hi;});
+  return cnt(it?1:0,1,it); };
+const titleSet = (re) => s => { const all=(s.library||[]).filter(l=>re.test(l.title));
+  const done=all.filter(l=>l.watched);
+  return {progress:done.length,target:Math.max(all.length,1),
+    notable:done.length?{guid:done[done.length-1].guid,title:done[done.length-1].title}:null}; };
+const inMonth = (month, pred) => s => { const it=s.scratched.find(i=>{const p=parts(watchedAt(i));return p&&p.month===month&&pred(i);});
+  return cnt(it?1:0,1,it); };
+const UNIQUE = [
+ ['night-owl','Night Owl','Finish a film after midnight','🦉',atHour(0,4)],
+ ['early-bird','Early Bird','Finish a film before 7am','🐓',atHour(4,7)],
+ ['lunch-break','Lunch Break','Finish a film between 11am and 1pm','🥪',atHour(11,13)],
+ ['prime-time','Prime Time','Finish a film between 7pm and 9pm','📺',atHour(19,21)],
+ ['sprinter','Sprinter','Scratch 3 tiles within 7 days','👟',s=>{
+   const t=s.scratched.map(i=>i.scratchedAt).filter(Boolean).sort((a,b)=>a-b); let best=0;
+   for(let i=0;i<t.length;i++) best=Math.max(best,t.filter(x=>x>=t[i]&&x<t[i]+7*86400).length);
+   return cnt(best,3);}],
+ ['double-feature','Double Feature','Scratch 2 tiles in one day','🎞️',s=>cnt(s.bestDay,2)],
+ ['marathon','Marathon','Scratch 4 tiles in one day','🏃',s=>cnt(s.bestDay,4)],
+ ['weekend-warrior','Weekend Warrior','Scratch 3 tiles across one weekend','🌤️',s=>{
+   const wk=s.scratched.filter(i=>{const p=parts(i.scratchedAt);return p&&(p.weekday==='Sat'||p.weekday==='Sun');});
+   return cnt(Math.min(wk.length,3),3);}],
+ ['dinosaurs','Befriend the Dinosaurs','Watch every dinosaur film on the server','🦕',
+   titleSet(/jurassic|dinosaur|land before time|good dinosaur|\bdino\b|prehistoric/i)],
+ ['dragons','Dragon Friend','Watch every dragon film on the server','🐉',
+   titleSet(/dragon|how to train your dragon|ete|pete.s dragon/i)],
+ ['space-cadet','Space Cadet','Watch every space film on the server','👨‍🚀',
+   titleSet(/star wars|star trek|space|galaxy|planet|mars|moon|apollo|gravity|interstellar/i)],
+ ['royal-court','Royal Court','Watch every royal film on the server','👑',
+   titleSet(/\b(king|queen|prince|princess|royal|crown)\b/i)],
+ ['christmas-july','Christmas in July','Watch a Christmas film in July','🎄',
+   inMonth(7,i=>/christmas|santa|elf|grinch|holiday/i.test(i.title))],
+ ['valentine','Valentine','Watch a romance in February','💘',
+   inMonth(2,i=>i.genres.includes('Romance'))],
+ ['spooky-season','Spooky Season','Watch a mystery or thriller in October','🎃',
+   inMonth(10,i=>i.genres.includes('Mystery')||i.genres.includes('Thriller'))],
+ ['alphabet-soup','Alphabet Soup','Scratch titles starting with 15 different letters','🔤',s=>
+   cnt(new Set(s.scratched.map(i=>(i.title||'').replace(/^the /i,'')[0]?.toUpperCase()).filter(c=>/[A-Z]/.test(c||''))).size,15)],
+ ['century-apart','Century Apart','Scratch two films 100+ years apart','🕰️',s=>{
+   const y=s.scratched.map(i=>i.year).filter(Boolean);
+   return cnt(y.length?Math.max(...y)-Math.min(...y):0,100);}],
+ ['time-twins','Time Twins','Scratch two films from the same year','⏳',s=>{
+   const seen={}; let dup=0; for(const i of s.scratched){ if(i.year&&seen[i.year])dup=1; seen[i.year]=1; }
+   return cnt(dup,1);}],
+ ['palindrome','Palindrome','Scratch a film from a palindrome year','🪞',s=>{
+   const it=s.scratched.find(i=>i.year&&String(i.year)===String(i.year).split('').reverse().join(''));
+   return cnt(it?1:0,1,it);}],
+ ['sequel-season','Sequel Season','Scratch a sequel','2️⃣',s=>{
+   const it=s.scratched.find(i=>/(\b(2|3|4|5|ii|iii|iv|v)\b|part (two|three|2|3)|chapter (two|2))/i.test(i.title));
+   return cnt(it?1:0,1,it);}],
+ ['one-word','One-Word Wonder','Scratch a one-word title','💬',s=>{
+   const it=s.scratched.find(i=>i.title&&!/\s/.test(i.title.trim()));
+   return cnt(it?1:0,1,it);}],
+ ['long-title','Long Title','Scratch a title 35+ characters long','📜',s=>{
+   const it=s.scratched.find(i=>(i.title||'').length>=35);
+   return cnt(it?1:0,1,it);}],
+ ['remake','Remake','Scratch the same title from two different years','🎭',s=>{
+   const by={}; let found=null;
+   for(const i of s.scratched){ const k=(i.title||'').toLowerCase();
+     if(by[k]&&by[k]!==i.year) found=i; by[k]=i.year; }
+   return cnt(found?1:0,1,found);}],
+ ['number-title','Number in the Title','Scratch a title containing a number','🔢',s=>{
+   const it=s.scratched.find(i=>/\d/.test(i.title||''));
+   return cnt(it?1:0,1,it);}],
+];
+const REPLACE = ['scratch-150','scratch-200','scratch-300','scratch-500','scratch-750','scratch-1000',
+ 'charts-3','charts-5','charts-10','finished-3','finished-5','top-75','decades-8','genres-10',
+ 'spin-50','spin-100','ready-50','tv-10','movies-100','distinct-50','distinct-75','distinct-100',
+ 'day-10','days-30'];
+REPLACE.forEach((oldId,idx)=>{ const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=UNIQUE[idx];
+  if(pos>=0) A[pos]={id,name,desc,icon,check}; });
+
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
 module.exports = { ACHIEVEMENTS: A, buildStats };
