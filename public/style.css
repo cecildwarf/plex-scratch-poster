@@ -322,3 +322,4 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
   background:rgba(230,200,122,.08);border:1px solid rgba(230,200,122,.35);border-radius:12px}
 .trivia b{color:var(--gold)}
 .trivia a{color:var(--muted);font-size:12px}
+#scratch-canvas{position:absolute;inset:0;z-index:3}
