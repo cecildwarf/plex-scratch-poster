@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=17" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=18" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -258,7 +258,9 @@ async function viewWizard() {
 
 /* ---------------- chart cards / home / gallery ---------------- */
 function chartCardHtml(c, { showOwner = false } = {}) {
+  (state.chartCards ||= {})[c.id] = c;
   return `<div class="card chart-card">
+    <button class="info-btn ${c.mine ? 'with-star' : ''}" data-info="${c.id}" aria-label="Chart settings">ⓘ</button>
     ${c.mine ? `<button class="star-btn ${c.favourite ? 'on' : ''}" data-fav="${c.id}"
       aria-label="Favourite chart">${c.favourite ? '★' : '☆'}</button>` : ''}
     <button data-open-chart="${c.id}" style="text-align:left;width:100%;padding:0">
@@ -274,11 +276,35 @@ function chartCardHtml(c, { showOwner = false } = {}) {
 function wireChartCards(root) {
   root.querySelectorAll('[data-open-chart]').forEach(b =>
     b.onclick = () => navigate('board', Number(b.dataset.openChart)));
+  root.querySelectorAll('[data-info]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    showChartInfo(state.chartCards?.[b.dataset.info]);
+  });
   root.querySelectorAll('[data-fav]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     await api(`/api/charts/${b.dataset.fav}/favourite`, { method: 'POST' }).catch(() => {});
     navigate(state.view);
   });
+}
+function showChartInfo(c) {
+  if (!c) return;
+  const f = c.filters || {};
+  const rows = [
+    ['Created', new Date(c.createdAt * 1000).toLocaleDateString()],
+    ['Tiles', c.total],
+    ['Genres', f.genresInclude?.length ? f.genresInclude.join(', ') : 'All'],
+    ['Excluded', f.genresExclude?.length ? f.genresExclude.join(', ') : 'None'],
+    ['Max rating', f.maxContentRating || 'No limit'],
+    ['Decades', f.decades?.length ? f.decades.map(d => d + 's').join(', ') : 'All'],
+    ['Already seen', f.includeSeen ? 'Included' : 'Excluded'],
+    ['TV shows', f.includeTv ? 'Included' : 'Movies only'],
+    ['Visibility', c.visibility === 'private' ? 'Private' : 'All users'],
+  ];
+  openModal(`<h2>${esc(c.title)}</h2>
+    <div class="info-rows">${rows.map(([k, v]) =>
+      `<div class="info-row"><span>${k}</span><strong>${esc(String(v))}</strong></div>`).join('')}</div>
+    <button class="btn" id="info-close">Close</button>`);
+  document.querySelector('#info-close').onclick = closeModal;
 }
 function listToolbarHtml(idPrefix) {
   return `<div class="toolbar">
