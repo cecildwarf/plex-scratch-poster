@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=38" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=39" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1060,9 +1060,9 @@ function achievementArt(a) {
 }
 function openAchievementDetail(a) {
   const modal = openModal(`
-    <h2>#${a.rank} ${esc(a.name)}</h2>
+    <h2>${esc(a.name)}</h2>
     <p class="sub">${esc(a.desc)}</p>
-    <div class="scratch-stage" style="width:min(64vw,260px)">${achievementArt(a)}</div>
+    <div class="scratch-stage" style="width:min(64vw,260px)">${a.state==='locked'?'<div class="sticker ach-plain"><div class="ach-big-badge ach-locked">?</div></div>':achievementArt(a)}</div>
     ${a.notable?`<p class="score-line">Earned with <b>${esc(a.notable.title)}</b></p>`:''}
     <p class="score-line">${a.state==='scratched'?`Earned ${fmtDate(a.earnedAt)}`:`${a.progress} / ${a.target}`}</p>
     <button class="btn secondary" id="ach-close">Close</button>`);
@@ -1070,7 +1070,7 @@ function openAchievementDetail(a) {
 }
 function openAchievementScratch(a) {
   const modal = openModal(`
-    <h2>#${a.rank} ${esc(a.name)}</h2>
+    <h2>${esc(a.name)}</h2>
     <p class="sub">${esc(a.desc)}</p>
     <div class="scratch-stage">${achievementArt(a)}<canvas id="scratch-canvas"></canvas></div>
     <p class="sub" id="scratch-pct">0% scratched</p>
