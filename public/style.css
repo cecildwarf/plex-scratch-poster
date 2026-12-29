@@ -328,7 +328,7 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
   background:linear-gradient(145deg,#241d38,#14101f);border:1px solid var(--line);
   display:flex;align-items:center;justify-content:center}
 .ach-tile.ready .tile-face{border-color:var(--gold);box-shadow:0 0 14px rgba(230,200,122,.55)}
-.ach-tile .foil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+.ach-tile .ach-foil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:repeating-linear-gradient(45deg,#d9a94f 0 10px,#c9973f 10px 20px);
   color:rgba(90,60,8,.75);font:900 11px Georgia,serif;letter-spacing:.12em}
 .ach-badge{font-size:clamp(28px,7vw,44px)}

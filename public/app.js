@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=35" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=36" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1032,7 +1032,7 @@ async function viewAchievements() {
             ${a.state==='scratched'
               ? `<div class="ach-badge">${a.icon}</div>`
               : a.state==='ready'
-                ? `<div class="foil"><span>SCRATCH</span></div>`
+                ? `<div class="ach-foil"><span>SCRATCH</span></div>`
                 : `<div class="ach-locked">?</div>`}
             <span class="rank">${a.rank}</span>
           </div>
