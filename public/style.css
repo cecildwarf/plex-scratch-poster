@@ -352,3 +352,6 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 .scratch-stage .sticker.ach-plain{padding:0;overflow:hidden}
 .ach-plain .ach-big-badge{width:100%;height:100%}
 .ach-plain .ach-big-badge .badge-img{width:100%;height:100%;object-fit:cover;border-radius:0;display:block}
+
+/* fill the status-bar gap above the sticky header so tiles never show above it */
+#topbar{box-shadow:0 -160px 0 0 #0b0b10}
