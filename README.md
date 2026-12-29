@@ -1,4 +1,4 @@
-# Scratch Poster — Top 100 from your own Plex server
+# The Gilded Hundred — best 100 films on the server
 
 A digital scratch-off poster, like the physical "Best 100 Movies" board, but
 built from **your** library. Pick categories, get a Top 100 ranked by IMDb +

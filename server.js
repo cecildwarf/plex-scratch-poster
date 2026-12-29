@@ -8,6 +8,7 @@ const logic = require('./src/logic');
 const plex = require('./src/plex');
 const { resolveArtwork } = require('./src/artwork');
 const { demoItems } = require('./src/demo');
+const LOGO_ASSETS = require('./src/logo-data');
 
 const PORT = Number(process.env.PORT) || 3020;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -453,9 +454,16 @@ function publicUser(u) {
 }
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json' };
 function serveStatic(req, res, pathname) {
+  const asset = LOGO_ASSETS[pathname];
+  if (asset) {
+    res.writeHead(200, { 'Content-Type': asset.type,
+      'Content-Length': asset.data.length,
+      'Cache-Control': 'public, max-age=31536000, immutable' });
+    return res.end(asset.data);
+  }
   const pub = path.join(__dirname, 'public');
   let file = pathname === '/' ? 'index.html' : pathname.replace(/^\//, '');
   const full = path.normalize(path.join(pub, file));

@@ -1,5 +1,5 @@
 'use strict';
-/* Scratch Poster frontend — vanilla JS, touch-first. */
+/* The Gilded Hundred frontend — vanilla JS, touch-first. */
 const $ = (sel, el = document) => el.querySelector(sel);
 const app = $('#app');
 const state = {
@@ -150,6 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
+      <img class="login-logo" src="/logo.webp" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -462,7 +463,7 @@ function tileHtml(item, chart) {
 }
 
 async function viewBoard(chartId) {
-  loading('Unrolling your poster…');
+  loading('Unrolling the board…');
   let chart;
   try { chart = (await api(`/api/charts/${chartId}`)).chart; }
   catch (e) { return errorView(e, () => viewBoard(chartId)); }

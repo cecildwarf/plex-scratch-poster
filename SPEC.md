@@ -1,6 +1,6 @@
-# Plex Scratch-Off Poster — Spec (2026-12-29)
+# The Gilded Hundred — Spec (2026-12-29)
 
-Working name: TBD by Cecil. Repo: GitHub (Cecil creates empty repo; GitHub App cannot create repos).
+Name: The Gilded Hundred (picked by Cecil 2026-12-29). Repo: GitHub (Cecil creates empty repo; GitHub App cannot create repos).
 Runs: one Docker container on the Beelink beside Plex / What to Watch, SQLite in a /data volume.
 Access: same route as What to Watch (DDNS + port forward, new port), PWA, touch-first iPhone.
 

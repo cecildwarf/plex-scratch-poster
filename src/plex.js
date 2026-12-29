@@ -1,7 +1,7 @@
 'use strict';
 const { parseRatings, parseExternalIds } = require('./logic');
 
-const PRODUCT = 'Scratch Poster';
+const PRODUCT = 'The Gilded Hundred';
 
 function plexHeaders(clientId, token) {
   const h = {
@@ -10,7 +10,7 @@ function plexHeaders(clientId, token) {
     'X-Plex-Version': '1.0.0',
     'X-Plex-Client-Identifier': clientId,
     'X-Plex-Platform': 'Web',
-    'X-Plex-Device': 'Scratch Poster',
+    'X-Plex-Device': 'The Gilded Hundred',
   };
   if (token) h['X-Plex-Token'] = token;
   return h;
