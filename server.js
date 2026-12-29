@@ -797,7 +797,7 @@ async function handleApi(req, res, url) {
       }
       const na = row?.notable_guid ? art.get(row.notable_guid) : null;
       return { id:a.id, rank:idx+1, name:a.name, desc:a.desc, icon:a.icon,
-        progress:r.progress, target:r.target,
+        progress:r.progress, target:r.target, list:r.list||null,
         state: row ? (row.scratched_at ? 'scratched' : 'ready') : 'locked',
         earnedAt: row?.earned_at || null,
         notable: row?.notable_title ? { title:row.notable_title,

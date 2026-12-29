@@ -1067,6 +1067,7 @@ function openAchievementDetail(a) {
     <div class="scratch-stage" style="width:min(64vw,260px)">${a.state==='locked'?'<div class="sticker ach-plain"><div class="ach-big-badge ach-locked">?</div></div>':achievementArt(a)}</div>
     ${a.notable?`<p class="score-line">Earned with <b>${esc(a.notable.title)}</b></p>`:''}
     <p class="score-line">${a.state==='scratched'?`Earned ${fmtDate(a.earnedAt)}`:`${a.progress} / ${a.target}`}</p>
+    ${a.list?`<div class="ach-list">${a.list.map(l=>`<div class="ach-list-row${l.watched?' done':''}"><span>${l.watched?'✓':'○'}</span> ${esc(l.title)}${l.year?` (${l.year})`:''}</div>`).join('')}</div>`:''}
     <button class="btn secondary" id="ach-close">Close</button>`);
   modal.querySelector('#ach-close').onclick = closeModal;
 }

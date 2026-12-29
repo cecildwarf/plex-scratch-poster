@@ -170,6 +170,8 @@ const atHour = (lo,hi) => s => { const it=s.scratched.find(i=>{const p=parts(wat
 const titleSet = (re) => s => { const all=(s.library||[]).filter(l=>re.test(l.title));
   const done=all.filter(l=>l.watched);
   return {progress:done.length,target:Math.max(all.length,1),
+    list:all.map(l=>({title:l.title,year:l.year||null,watched:!!l.watched}))
+      .sort((a,b)=>(a.watched-b.watched)||a.title.localeCompare(b.title)),
     notable:done.length?{guid:done[done.length-1].guid,title:done[done.length-1].title}:null}; };
 const inMonth = (month, pred) => s => { const it=s.scratched.find(i=>{const p=parts(watchedAt(i));return p&&p.month===month&&pred(i);});
   return cnt(it?1:0,1,it); };
