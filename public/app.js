@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=20" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=21" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -577,8 +577,9 @@ function renderBoard(keepScroll = false) {
       <h1 class="plaque-title">${esc(chart.title)}</h1>
       ${chart.mine ? '' : `<div class="plaque-owner">${esc(chart.owner?.username || 'Someone')}</div>`}
       <div class="plaque-rule"></div>
-      <div class="goal-line">Scratched <span class="goal-line-pct">${chart.progressPct}%</span>
-        ${chart.ready ? `<span class="goal-ready">✦ ${chart.ready} ready!</span>` : ''}</div>
+      <div class="goal-line">Scratched <span class="goal-line-pct">${chart.progressPct}%</span></div>
+      ${chart.ready && chart.mine
+        ? `<button class="ready-btn" id="ready-btn">✦ ${chart.ready} ready to scratch ↓</button>` : ''}
       <div class="progress-track goal-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
       ${chart.mine ? `<button class="btn spin-btn plaque-spin" id="roulette-btn">Spin a random pick</button>` : ''}
     </div>`;
@@ -598,6 +599,18 @@ function renderBoard(keepScroll = false) {
       else openDetail(item);
     };
   });
+  const readyBtn = $('#ready-btn');
+  if (readyBtn) readyBtn.onclick = () => {
+    const ready = chart.items.filter(i => i.state === 'ready')
+      .sort((a, b) => a.rank - b.rank);
+    if (!ready.length) return;
+    state.readyCycle = ((state.readyCycle ?? -1) + 1) % ready.length;
+    const el = document.querySelector(`[data-tile="${ready[state.readyCycle].id}"]`);
+    if (el) {
+      el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      el.classList.remove('ready-flash'); void el.offsetWidth; el.classList.add('ready-flash');
+    }
+  };
   const rouletteBtn = $('#roulette-btn');
   if (rouletteBtn) rouletteBtn.onclick = spinRoulette;
   const visBtn = $('#vis-btn');
