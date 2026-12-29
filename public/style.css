@@ -173,7 +173,14 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 .plaque-owner{color:var(--muted);font-size:13px;margin-top:2px}
 .plaque-rule{height:2px;margin:14px auto 16px;max-width:420px;border-radius:2px;
   background:linear-gradient(90deg,transparent,var(--foil1),#fff3c4,var(--foil1),transparent)}
-.plaque .goal-row{text-align:left}
+.goal-line{font-family:Georgia,serif;font-size:22px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:#cfc7ae}
+.goal-line-pct{font-size:34px;font-weight:900;letter-spacing:0;vertical-align:-3px;
+  background:linear-gradient(180deg,#fff3c4,var(--gold) 55%,var(--foil2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 12px rgba(230,200,122,.5))}
+.goal-line .goal-ready{display:inline;margin-left:10px;font-family:inherit;font-size:15px;
+  letter-spacing:1px;text-transform:none;vertical-align:2px}
 .plaque-spin{width:100%;min-height:54px;margin-top:16px;font-size:17px;border-radius:14px}
 @media(min-width:760px){
   .plaque{padding:30px 32px 26px}
