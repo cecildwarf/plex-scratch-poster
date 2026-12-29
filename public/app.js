@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=19" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=20" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -847,11 +847,9 @@ async function viewSettings() {
       const keyRow = (provider, label, info, getUrl) => `
         <div class="card" style="margin:10px 0;text-align:left">
           <h3 style="margin:0 0 4px">${label}</h3>
-          <p class="sub">${info.set
-            ? `Key saved: <b>${esc(info.masked)}</b>${info.source === 'env' ? ' (environment)' : ''}`
-            : 'No key saved.'}
+          <p class="sub">${info.set ? 'Key saved ✓' : 'No key saved.'}
             <a href="${getUrl}" target="_blank" rel="noopener" style="color:var(--gold)">Get a free key ↗</a></p>
-          <input type="text" id="set-${provider}-key" placeholder="Paste new ${label} key to replace"
+          <input type="password" id="set-${provider}-key" placeholder="Paste new ${label} key to replace"
             autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="${label} key">
           <div style="display:flex;gap:10px;margin-top:10px">
             <button class="btn small" id="set-${provider}-save" style="flex:1">Test &amp; save</button>
@@ -861,12 +859,11 @@ async function viewSettings() {
           <p class="sub" id="set-${provider}-msg" style="margin:8px 0 0"></p>
         </div>`;
       adminHtml = `<h2>Owner setup</h2>
-        <p class="sub">Server: <b>${esc(st.serverName || 'Plex')}</b> ·
-          ${esc(st.effectiveUrl || 'not discovered yet')}</p>
+        <p class="sub">Server: <b>${esc(st.serverName || 'Plex')}</b></p>
         ${keyRow('fanart', 'Fanart.tv', st.fanart, 'https://fanart.tv/get-an-api-key/')}
         ${keyRow('tmdb', 'TMDB', st.tmdb, 'https://www.themoviedb.org/settings/api')}
         <div class="field"><label for="server-url">Plex server URL override</label>
-          <input type="text" id="server-url" placeholder="${esc(st.discoveredUrl || 'http://192.168.1.10:32400')}"
+          <input type="text" id="server-url" placeholder="http://192.168.1.10:32400"
             value="${esc(st.urlOverride || '')}" autocapitalize="none" spellcheck="false">
           <button class="btn secondary small" id="server-url-save" style="margin-top:10px">Save URL</button>
           </div>`;
@@ -942,7 +939,7 @@ async function viewSettings() {
     try {
       const r = await api('/api/setup/server-url', { method: 'POST',
         body: { url: $('#server-url').value.trim() } });
-      toast(`Server URL: ${r.effectiveUrl || 'discovered from Plex'}`);
+      toast('Server URL saved.');
     } catch (e) { toast(e.message); }
   };
   $('#logout-btn').onclick = async () => {

@@ -63,8 +63,9 @@ function setStoredKey(name, value) {
 function maskedKey(name) {
   const env = name === 'fanart' ? process.env.FANART_API_KEY : process.env.TMDB_API_KEY;
   const v = env || storedKey(name);
-  if (!v) return { set: false, masked: null, source: null };
-  return { set: true, masked: '••••' + v.slice(-4), source: env ? 'env' : 'wizard' };
+  // Never send any part of a key to the browser — only whether one exists.
+  if (!v) return { set: false, source: null };
+  return { set: true, source: env ? 'env' : 'wizard' };
 }
 function ownerUser() {
   return db.prepare('SELECT * FROM users WHERE is_admin=1 AND is_demo=0 ORDER BY id LIMIT 1').get() || null;
@@ -661,8 +662,7 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, {
         needsSetup: needsSetup(user), setupComplete: kvGet('setup_complete') === '1',
         fanart: maskedKey('fanart'), tmdb: maskedKey('tmdb'),
-        serverName: kvGet('server_name'), discoveredUrl: kvGet('plex_url_discovered'),
-        urlOverride: kvGet('plex_url_override') || '', effectiveUrl: effectivePlexUrl(),
+        serverName: kvGet('server_name'), urlOverride: kvGet('plex_url_override') || '',
       });
     }
     if (p === '/api/setup/test' && method === 'POST') {
@@ -700,7 +700,7 @@ async function handleApi(req, res, url) {
       }
       if (urlOverride) kvSet('plex_url_override', urlOverride);
       else db.prepare("DELETE FROM kv WHERE key='plex_url_override'").run();
-      return sendJson(res, 200, { effectiveUrl: effectivePlexUrl() });
+      return sendJson(res, 200, { ok: true });
     }
     return sendJson(res, 404, { error: 'Not found.' });
   }
