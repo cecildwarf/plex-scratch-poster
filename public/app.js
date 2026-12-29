@@ -135,7 +135,10 @@ function stickerHtml(item) {
   // Fallback chain: clearart -> logo/backdrop -> poster -> styled title tile.
   // Each img removes itself on error, revealing the layer beneath.
   const layers = [];
-  layers.push(`<div class="title-tile">${esc(item.title)}</div>`);
+  // Title text only when there is no artwork at all — otherwise it
+  // shows through beside transparent clearart.
+  if (!a.clearart && !a.poster && !a.backdrop && !a.logo)
+    layers.push(`<div class="title-tile">${esc(item.title)}</div>`);
   // Clearart is a transparent cutout: it sits on the gradient alone.
   // Layering it over the poster/backdrop doubles the scene and logo.
   if (a.clearart) {
@@ -155,7 +158,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=24" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=25" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
