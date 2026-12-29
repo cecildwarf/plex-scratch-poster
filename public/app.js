@@ -41,9 +41,21 @@ function setNav(view) {
   document.querySelectorAll('#topnav button').forEach(b =>
     b.classList.toggle('active', b.dataset.nav === view));
 }
+function closeMenu() {
+  $('#topnav').classList.remove('open');
+  $('#menu-btn').setAttribute('aria-expanded', 'false');
+}
 document.querySelectorAll('#topnav button').forEach(b => {
-  b.onclick = () => navigate(b.dataset.nav);
+  b.onclick = () => { closeMenu(); navigate(b.dataset.nav); };
 });
+$('#menu-btn').onclick = () => {
+  const open = $('#topnav').classList.toggle('open');
+  $('#menu-btn').setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('#topbar')) closeMenu();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 $('#brand').onclick = () => navigate(state.me?.user ? 'home' : 'login');
 
 function navigate(view, arg) {
@@ -133,7 +145,7 @@ function stickerHtml(item) {
 
 /* ---------------- login ---------------- */
 function viewLogin() {
-  $('#topnav').hidden = true;
+  $('#topnav').hidden = true; $('#menu-btn').hidden = true; closeMenu();
   const demoBtn = state.me?.demoAvailable
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
@@ -848,7 +860,7 @@ async function boot(afterLogin = false) {
   const saved = JSON.parse(localStorage.getItem('sp-settings') || '{}');
   state.settings = { ...state.settings, ...saved, ...(state.me.user?.settings || {}) };
   if (!state.me.user) { navigate('login'); return; }
-  $('#topnav').hidden = false;
+  $('#topnav').hidden = false; $('#menu-btn').hidden = false;
   if (state.me.needsSetup) { navigate('wizard'); return; }
   navigate('home');
 }
