@@ -150,16 +150,18 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=18" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=19" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
-    ${state.me?.demoMode ? '' : '<button class="btn" id="plex-btn">Log in with Plex</button>'}
+    <div id="profile-picker"></div>
+    ${state.me?.demoMode ? '' : `<button class="btn ${state.me?.claimed ? 'ghost' : ''}" id="plex-btn">Log in with Plex</button>`}
     ${demoBtn}
     <div id="login-msg"></div>
   </div>`;
   const plexBtn = $('#plex-btn');
   if (plexBtn) plexBtn.onclick = plexLogin;
+  if (state.me?.claimed && !state.me?.demoMode) loadProfiles();
   const demo = $('#demo-btn');
   if (demo) demo.onclick = async () => {
     try {
@@ -167,6 +169,39 @@ function viewLogin() {
       await boot(true);
     } catch (e) { $('#login-msg').innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
   };
+}
+async function loadProfiles() {
+  const wrap = $('#profile-picker');
+  if (!wrap) return;
+  try {
+    const { profiles } = await api('/api/auth/profiles');
+    if (!profiles?.length) return;
+    wrap.innerHTML = `<div class="profile-grid">${profiles.map(pr => `
+      <button class="profile-card" data-profile="${pr.id}" data-protected="${pr.protected ? 1 : ''}">
+        ${pr.thumb ? `<img src="${esc(pr.thumb)}" alt="">`
+          : `<span class="profile-initial">${esc((pr.title || '?')[0].toUpperCase())}</span>`}
+        <span>${esc(pr.title)}${pr.protected ? ' 🔒' : ''}</span>
+      </button>`).join('')}</div>`;
+    wrap.querySelectorAll('[data-profile]').forEach(b => b.onclick = () =>
+      pickProfile(b.dataset.profile, !!b.dataset.protected));
+  } catch { /* Plex unreachable: Plex sign-in button still there */ }
+}
+async function pickProfile(id, needsPin, pin) {
+  if (needsPin && !pin) {
+    openModal(`<h2>Profile PIN</h2>
+      <input id="profile-pin" type="password" inputmode="numeric" autocomplete="off"
+        placeholder="PIN" style="width:100%">
+      <button class="btn" id="pin-go">Continue</button>`);
+    $('#pin-go').onclick = () => { const v = $('#profile-pin').value; closeModal(); pickProfile(id, true, v); };
+    return;
+  }
+  try {
+    const data = await api('/api/auth/profile', { method: 'POST', body: { id, pin } });
+    toast(`Welcome, ${data.user.username}!`);
+    await boot(true);
+  } catch (e) {
+    $('#login-msg').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
+  }
 }
 async function plexLogin() {
   const msg = $('#login-msg');

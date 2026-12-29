@@ -536,6 +536,64 @@ async function handleApi(req, res, url) {
     startSession(res, demoUser.id);
     return sendJson(res, 200, { user: publicUser(demoUser) });
   }
+  // Profile picker: once claimed, anyone on the network picks their Plex
+  // Home profile — no Plex sign-in. PIN-protected profiles ask for the PIN.
+  if (p === '/api/auth/profiles' && method === 'GET') {
+    const owner = ownerUser();
+    if (!owner || DEMO_MODE) return sendJson(res, 200, { profiles: [] });
+    try {
+      const profiles = await plex.homeUsers(CLIENT_ID, cipher.decrypt(owner.account_token_enc));
+      return sendJson(res, 200, { profiles });
+    } catch (e) {
+      return sendJson(res, 502, { error: 'Could not load Plex profiles.', profiles: [] });
+    }
+  }
+  if (p === '/api/auth/profile' && method === 'POST') {
+    const owner = ownerUser();
+    if (!owner || DEMO_MODE) return sendJson(res, 403, { error: 'App not set up yet.' });
+    const body = await readBody(req);
+    const ownerToken = cipher.decrypt(owner.account_token_enc);
+    let profiles;
+    try { profiles = await plex.homeUsers(CLIENT_ID, ownerToken); }
+    catch { return sendJson(res, 502, { error: 'Could not reach Plex. Try again.' }); }
+    const chosen = profiles.find(pr => pr.id === String(body.id));
+    if (!chosen) return sendJson(res, 404, { error: 'Profile not found.' });
+    if (chosen.admin) { // the owner profile itself
+      startSession(res, owner.id);
+      syncUser(owner).catch(e => console.warn('[scratch-poster] user sync:', e.message));
+      return sendJson(res, 200, { user: publicUser(owner) });
+    }
+    let switched;
+    try {
+      switched = await plex.switchHomeUser(CLIENT_ID, ownerToken, chosen.id,
+        body.pin ? String(body.pin) : null);
+    } catch (e) {
+      return sendJson(res, 401, { error: chosen.protected
+        ? 'That PIN did not work.' : 'Plex would not switch to that profile.',
+        needsPin: chosen.protected });
+    }
+    // Managed profile token doubles as its server token (same account).
+    const server = await plex.findServer(CLIENT_ID, switched.authToken, {
+      machineId: kvGet('machine_id'), serverName: kvGet('server_name') || 'Juggernaut',
+    }).catch(() => null);
+    let row = db.prepare('SELECT * FROM users WHERE plex_id=?').get(chosen.id);
+    if (!row) {
+      const info = db.prepare(`INSERT INTO users
+        (plex_id,username,avatar,account_token_enc,server_token_enc,is_admin,created_at)
+        VALUES (?,?,?,?,?,0,?)`).run(chosen.id, chosen.title, chosen.thumb,
+        cipher.encrypt(switched.authToken),
+        cipher.encrypt(server?.accessToken || switched.authToken), nowSec());
+      row = db.prepare('SELECT * FROM users WHERE id=?').get(Number(info.lastInsertRowid));
+    } else {
+      db.prepare(`UPDATE users SET username=?,avatar=?,account_token_enc=?,server_token_enc=? WHERE id=?`)
+        .run(chosen.title, chosen.thumb, cipher.encrypt(switched.authToken),
+          cipher.encrypt(server?.accessToken || switched.authToken), row.id);
+      row = db.prepare('SELECT * FROM users WHERE id=?').get(row.id);
+    }
+    startSession(res, row.id);
+    syncUser(row).catch(e => console.warn('[scratch-poster] user sync:', e.message));
+    return sendJson(res, 200, { user: publicUser(row) });
+  }
   if (p === '/api/auth/pin' && method === 'POST') {
     if (DEMO_MODE) return sendJson(res, 403, { error: 'Demo-only mode (DEMO_MODE=1). Unset it to enable Plex login.' });
     const pin = await plex.createPin(CLIENT_ID);

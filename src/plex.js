@@ -152,6 +152,28 @@ async function seasonOneEpisodes(baseUrl, token, clientId, showRatingKey) {
   }));
 }
 
+// Plex Home profiles under the owner's account (managed users + admin).
+async function homeUsers(clientId, accountToken) {
+  const data = await fetchJson('https://plex.tv/api/home/users', {
+    headers: plexHeaders(clientId, accountToken) });
+  const users = data.users || data.MediaContainer?.User || [];
+  return users.map(u => ({
+    id: String(u.id), title: u.title || u.username || 'Profile',
+    username: u.username || null, thumb: u.thumb || null,
+    admin: !!u.admin, protected: !!u.protected, restricted: !!u.restricted,
+  }));
+}
+// Switch to a managed profile; returns that profile's token.
+// Throws with status 401/403 when a PIN is required/wrong.
+async function switchHomeUser(clientId, accountToken, userId, pin) {
+  const qs = pin ? `?pin=${encodeURIComponent(pin)}` : '';
+  const data = await fetchJson(
+    `https://plex.tv/api/home/users/${encodeURIComponent(userId)}/switch${qs}`,
+    { method: 'POST', headers: plexHeaders(clientId, accountToken) });
+  return { id: String(data.id), title: data.title || data.username,
+    thumb: data.thumb || null, authToken: data.authToken };
+}
+
 async function serverIdentity(baseUrl, token, clientId) {
   const mc = await pmsGet(baseUrl, token, clientId, '/identity');
   return mc.machineIdentifier || null;
@@ -160,4 +182,5 @@ async function serverIdentity(baseUrl, token, clientId) {
 module.exports = {
   PRODUCT, plexHeaders, createPin, authUrl, pollPin, plexUser, findServer,
   listSections, listSectionItems, normaliseItem, seasonOneEpisodes, serverIdentity,
+  homeUsers, switchHomeUser,
 };

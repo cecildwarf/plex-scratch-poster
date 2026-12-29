@@ -291,3 +291,11 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
   .tile.ready:hover .face{transform:translateY(-2px)}
   .star-btn:hover{color:var(--gold)}
 }
+
+.profile-grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:6px 0 14px}
+.profile-card{display:flex;flex-direction:column;align-items:center;gap:8px;width:96px;padding:12px 6px;font-weight:700}
+.profile-card img,.profile-initial{width:64px;height:64px;border-radius:50%;object-fit:cover;
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+  background:linear-gradient(145deg,#3a2c5e,#17122b);border:2px solid rgba(230,200,122,.55)}
+.profile-card:active{transform:scale(.97)}
+.btn.ghost{background:transparent;border:1px solid rgba(230,200,122,.4);color:var(--muted);box-shadow:none}
