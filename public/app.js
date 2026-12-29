@@ -63,7 +63,7 @@ function navigate(view, arg) {
   setNav(view);
   window.scrollTo(0, 0);
   ({ login: viewLogin, home: viewHome, create: viewCreate, gallery: viewGallery,
-     settings: viewSettings, board: () => viewBoard(arg), wizard: viewWizard }[view] || viewHome)();
+     settings: viewSettings, achievements: viewAchievements, board: () => viewBoard(arg), wizard: viewWizard }[view] || viewHome)();
 }
 
 /* ---------------- celebration: confetti + stars + sound + haptics ---------------- */
@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=34" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=35" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1007,4 +1007,124 @@ async function loadTrivia(chart, item, el) {
       (r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Wikipedia</a>` : '');
     el.hidden = false;
   } catch {}
+}
+
+/* ---------------- achievements poster ---------------- */
+async function viewAchievements() {
+  loading('Loading achievements…');
+  let data;
+  try { data = await api('/api/achievements'); }
+  catch (e) { $('#app').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const pct = data.scratched;
+  $('#app').innerHTML = `
+    <div class="board"><div class="plaque">
+      <div class="plaque-eyebrow">✦ ACHIEVEMENTS ✦</div>
+      <div class="plaque-title">The Hundred Badges</div>
+      <div class="plaque-rule"></div>
+      <div class="goal-line">SCRATCHED <span class="goal-pct">${pct}%</span></div>
+      <div class="goal-bar"><div style="width:${pct}%"></div></div>
+      <p class="sub">${data.earned} of 100 earned</p>
+    </div>
+    <div class="tiles ach-tiles">
+      ${data.achievements.map(a => `
+        <button class="tile ach-tile ${a.state}" data-ach="${a.id}">
+          <div class="tile-face">
+            ${a.state==='scratched'
+              ? `<div class="ach-badge">${a.icon}</div>`
+              : a.state==='ready'
+                ? `<div class="foil"><span>SCRATCH</span></div>`
+                : `<div class="ach-locked">?</div>`}
+            <span class="rank">${a.rank}</span>
+          </div>
+          <div class="tile-title">${esc(a.name)}</div>
+          <div class="tile-year">${a.state==='locked'
+            ? `${a.progress}/${a.target}` : a.state==='ready' ? 'Ready!' : 'Earned'}</div>
+        </button>`).join('')}
+    </div></div>`;
+  document.querySelectorAll('[data-ach]').forEach(el => {
+    el.onclick = () => {
+      const a = data.achievements.find(x => x.id === el.dataset.ach);
+      if (a.state === 'ready') openAchievementScratch(a);
+      else openAchievementDetail(a);
+    };
+  });
+}
+function achievementArt(a) {
+  if (a.notable?.backdrop || a.notable?.logo)
+    return `<div class="sticker" style="background:radial-gradient(circle at 50% 30%,#3a2a5e,#14101f 75%)">
+      ${a.notable.backdrop?`<img class="bg-art" src="${esc(a.notable.backdrop)}" alt="" onerror="this.remove()">`:''}
+      ${a.notable.logo?`<img class="logo-art" src="${esc(a.notable.logo)}" alt="" onerror="this.remove()">`:''}
+      <div class="ach-big-badge">${a.icon}</div></div>`;
+  return `<div class="sticker ach-plain"><div class="ach-big-badge">${a.icon}</div></div>`;
+}
+function openAchievementDetail(a) {
+  const modal = openModal(`
+    <h2>#${a.rank} ${esc(a.name)}</h2>
+    <p class="sub">${esc(a.desc)}</p>
+    <div class="scratch-stage" style="width:min(64vw,260px)">${achievementArt(a)}</div>
+    ${a.notable?`<p class="score-line">Earned with <b>${esc(a.notable.title)}</b></p>`:''}
+    <p class="score-line">${a.state==='scratched'?'Earned':`${a.progress} / ${a.target}`}</p>
+    <button class="btn secondary" id="ach-close">Close</button>`);
+  modal.querySelector('#ach-close').onclick = closeModal;
+}
+function openAchievementScratch(a) {
+  const modal = openModal(`
+    <h2>#${a.rank} ${esc(a.name)}</h2>
+    <p class="sub">${esc(a.desc)}</p>
+    <div class="scratch-stage">${achievementArt(a)}<canvas id="scratch-canvas"></canvas></div>
+    <p class="sub" id="scratch-pct">0% scratched</p>
+    ${a.notable?`<p class="score-line" id="ach-notable" hidden>Earned with <b>${esc(a.notable.title)}</b></p>`:''}
+    <button class="btn secondary" id="scratch-reveal">Reveal it for me</button>
+    <button class="btn secondary" id="scratch-close">Close</button>`);
+  modal.querySelector('#scratch-close').onclick = closeModal;
+  const canvas = modal.querySelector('#scratch-canvas');
+  const stage = modal.querySelector('.scratch-stage');
+  const size = stage.clientWidth;
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,size,size);
+  grad.addColorStop(0,'#e8c476'); grad.addColorStop(.45,'#d9a94f');
+  grad.addColorStop(.8,'#b57f2a'); grad.addColorStop(1,'#e8c476');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,size,size);
+  ctx.fillStyle = 'rgba(90,60,8,.5)';
+  ctx.font = `900 ${Math.round(size*.09)}px Georgia,serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText('SCRATCH!', size/2, size/2);
+  ctx.globalCompositeOperation = 'destination-out';
+  let revealed=false, scratching=false, last=null, moves=0;
+  const finish = async () => {
+    if (revealed) return; revealed = true;
+    modal.querySelector('#scratch-pct').textContent = 'Revealed!';
+    modal.querySelector('#scratch-close').hidden = true;
+    const nb = modal.querySelector('#ach-notable'); if (nb) nb.hidden = false;
+    canvas.style.transition='opacity .5s'; canvas.style.opacity='0';
+    celebrate();
+    try { await api(`/api/achievements/${a.id}/scratch`,{method:'POST'}); }
+    catch(e){ toast(e.message); }
+    const b = modal.querySelector('#scratch-reveal');
+    b.textContent = 'Back to the poster';
+    b.onclick = () => { closeModal(); viewAchievements(); };
+  };
+  const scratchAt = (x,y) => {
+    if (revealed) return;
+    ctx.lineWidth=size*.14; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath(); ctx.moveTo(last?last.x:x,last?last.y:y); ctx.lineTo(x,y); ctx.stroke();
+    last={x,y};
+    if (++moves % 6 === 0) {
+      const data=ctx.getImageData(0,0,size,size).data;
+      let clear=0,total=0;
+      for(let i=3;i<data.length;i+=64){total++;if(data[i]<40)clear++;}
+      const pct=Math.round(100*clear/total);
+      modal.querySelector('#scratch-pct').textContent=`${pct}% scratched`;
+      if (pct>=60) finish();
+    }
+  };
+  const pos=e=>{const r=canvas.getBoundingClientRect();
+    return{x:(e.clientX-r.left)*size/r.width,y:(e.clientY-r.top)*size/r.height};};
+  canvas.addEventListener('pointerdown',e=>{scratching=true;last=null;
+    canvas.setPointerCapture(e.pointerId);const p=pos(e);scratchAt(p.x,p.y);});
+  canvas.addEventListener('pointermove',e=>{if(scratching){const p=pos(e);scratchAt(p.x,p.y);}});
+  canvas.addEventListener('pointerup',()=>{scratching=false;last=null;});
+  canvas.addEventListener('pointercancel',()=>{scratching=false;last=null;});
+  modal.querySelector('#scratch-reveal').onclick = finish;
 }

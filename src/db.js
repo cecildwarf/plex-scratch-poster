@@ -62,6 +62,10 @@ function openDb(dataDir) {
     );
     CREATE TABLE IF NOT EXISTS trivia (
       guid TEXT PRIMARY KEY, fact TEXT, source TEXT, checked_at INTEGER);
+    CREATE TABLE IF NOT EXISTS user_achievements (
+      user_id INTEGER, ach_id TEXT, earned_at INTEGER, scratched_at INTEGER,
+      notable_guid TEXT, notable_title TEXT,
+      PRIMARY KEY (user_id, ach_id));
     CREATE TABLE IF NOT EXISTS spin_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       chart_id INTEGER, item_id INTEGER, at INTEGER

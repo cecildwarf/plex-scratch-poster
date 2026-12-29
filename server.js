@@ -8,6 +8,7 @@ const logic = require('./src/logic');
 const plex = require('./src/plex');
 const { resolveArtwork } = require('./src/artwork');
 const { fetchTrivia } = require('./src/trivia');
+const { ACHIEVEMENTS, buildStats } = require('./src/achievements');
 const { demoItems } = require('./src/demo');
 const LOGO_ASSETS = require('./src/logo-data');
 
@@ -763,6 +764,54 @@ async function handleApi(req, res, url) {
     }) });
   }
 
+  if (p === '/api/achievements' && method === 'GET') {
+    const charts = db.prepare('SELECT * FROM charts WHERE owner_id=?').all(user.id);
+    const items = db.prepare(`SELECT ci.*, l.genres_json, l.content_rating
+      FROM chart_items ci JOIN charts c ON c.id=ci.chart_id
+      LEFT JOIN library_items l ON l.guid=ci.guid WHERE c.owner_id=?`).all(user.id)
+      .map(r => ({ chartId:r.chart_id, rank:r.rank, guid:r.guid, type:r.type,
+        title:r.title, year:r.year, state:r.state, scratchedAt:r.scratched_at,
+        genres: JSON.parse(r.genres_json||'[]'), contentRating:r.content_rating,
+        score: JSON.parse(r.score_json||'null')?.total || null,
+        boost: JSON.parse(r.score_json||'null')?.boost || 0 }));
+    const spins = db.prepare(`SELECT COUNT(*) n FROM spin_history sh
+      JOIN charts c ON c.id=sh.chart_id WHERE c.owner_id=?`).get(user.id).n;
+    const stats = buildStats({ charts, items, spins });
+    const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
+      .all(user.id).map(r=>[r.ach_id,r]));
+    const art = new Map(db.prepare('SELECT * FROM artwork').all().map(r=>[r.guid,r]));
+    const out = ACHIEVEMENTS.map((a,idx) => {
+      const r = a.check(stats);
+      let row = mine.get(a.id);
+      if (!row && r.progress >= r.target) {
+        db.prepare(`INSERT OR IGNORE INTO user_achievements
+          (user_id,ach_id,earned_at,notable_guid,notable_title) VALUES (?,?,?,?,?)`)
+          .run(user.id,a.id,nowSec(),r.notable?.guid||null,r.notable?.title||null);
+        row = db.prepare('SELECT * FROM user_achievements WHERE user_id=? AND ach_id=?')
+          .get(user.id,a.id);
+      }
+      const na = row?.notable_guid ? art.get(row.notable_guid) : null;
+      return { id:a.id, rank:idx+1, name:a.name, desc:a.desc, icon:a.icon,
+        progress:r.progress, target:r.target,
+        state: row ? (row.scratched_at ? 'scratched' : 'ready') : 'locked',
+        earnedAt: row?.earned_at || null,
+        notable: row?.notable_title ? { title:row.notable_title,
+          backdrop:na?.backdrop_url||null, logo:na?.logo_url||null } : null };
+    });
+    return sendJson(res,200,{ achievements:out,
+      earned:out.filter(a=>a.state!=='locked').length,
+      scratched:out.filter(a=>a.state==='scratched').length });
+  }
+  const achScratch = p.match(/^\/api\/achievements\/([a-z0-9-]+)\/scratch$/);
+  if (achScratch && method === 'POST') {
+    const row = db.prepare('SELECT * FROM user_achievements WHERE user_id=? AND ach_id=?')
+      .get(user.id, achScratch[1]);
+    if (!row) return sendJson(res,403,{error:'Not earned yet.'});
+    if (!row.scratched_at)
+      db.prepare('UPDATE user_achievements SET scratched_at=? WHERE user_id=? AND ach_id=?')
+        .run(nowSec(),user.id,achScratch[1]);
+    return sendJson(res,200,{ok:true});
+  }
   const chartMatch = p.match(/^\/api\/charts\/(\d+)(\/.*)?$/);
   if (chartMatch) {
     const chart = db.prepare('SELECT * FROM charts WHERE id=?').get(Number(chartMatch[1]));
