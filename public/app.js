@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=6" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=7" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -512,11 +512,9 @@ function renderBoard(keepScroll = false) {
     tiles.push(tileHtml(item, chart));
   });
   const banner = `<div class="board-banner" aria-hidden="true">
-      <div class="cam">🎥</div>
-      <div class="banner-main"><span class="best">BEST</span>
-        <span class="hundred">${chart.total}</span>
-        <span class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'} ON THE SERVER</span></div>
-      <div class="pct">${chart.scratched} scratched · ${chart.progressPct}%</div>
+      <div class="banner-main"><span class="star">✦</span><span class="best">BEST</span>
+        <span class="hundred">${chart.total}</span><span class="star">✦</span></div>
+      <div class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'} ON THE SERVER</div>
     </div>`;
   app.innerHTML = `
     <div class="board-head">
