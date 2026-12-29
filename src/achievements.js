@@ -254,7 +254,7 @@ const DATED=[
  ['new-years-eve','New Year\'s Eve','Finish a film on December 31','🥂',onDay(12,31,()=>true)],
  ['april-fools','April Fools','Watch a comedy on April 1','🃏',onDay(4,1,i=>i.genres.includes('Comedy'))],
  ['pirate-day','Talk Like a Pirate','Watch a pirate film on September 19','🏴‍☠️',onDay(9,19,titleIs(/pirate|treasure island|hook/i))],
- ['leap-day','Leap Day','Finish a film on February 29','🐸',onDay(2,29,()=>true)],
+ ['leap-day','Leap Day','Watch Leap Year or Leap! on February 29','🐸',onDay(2,29,titleIs(/^leap year$|^leap!$/i))],
  ['friday-13th','Friday the 13th','Watch a mystery or thriller on Friday the 13th','🐈‍⬛',s=>{
    const it=s.scratched.find(i=>{const p=parts(watchedAt(i));
      return p&&p.weekday==='Fri'&&p.day===13&&(i.genres.includes('Mystery')||i.genres.includes('Thriller'));});
