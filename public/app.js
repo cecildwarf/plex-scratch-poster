@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=37" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=38" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1010,6 +1010,7 @@ async function loadTrivia(chart, item, el) {
 }
 
 /* ---------------- achievements poster ---------------- */
+function fmtDate(sec){ return sec ? new Date(sec*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Earned'; }
 async function viewAchievements() {
   loading('Loading achievements…');
   let data;
@@ -1038,7 +1039,7 @@ async function viewAchievements() {
           </div>
           <div class="tile-title">${esc(a.name)}</div>
           <div class="tile-year">${a.state==='locked'
-            ? `${a.progress}/${a.target}` : a.state==='ready' ? 'Ready!' : 'Earned'}</div>
+            ? `${a.progress}/${a.target}` : a.state==='ready' ? 'Ready!' : fmtDate(a.earnedAt)}</div>
         </button>`).join('')}
     </div></div>`;
   document.querySelectorAll('[data-ach]').forEach(el => {
@@ -1063,7 +1064,7 @@ function openAchievementDetail(a) {
     <p class="sub">${esc(a.desc)}</p>
     <div class="scratch-stage" style="width:min(64vw,260px)">${achievementArt(a)}</div>
     ${a.notable?`<p class="score-line">Earned with <b>${esc(a.notable.title)}</b></p>`:''}
-    <p class="score-line">${a.state==='scratched'?'Earned':`${a.progress} / ${a.target}`}</p>
+    <p class="score-line">${a.state==='scratched'?`Earned ${fmtDate(a.earnedAt)}`:`${a.progress} / ${a.target}`}</p>
     <button class="btn secondary" id="ach-close">Close</button>`);
   modal.querySelector('#ach-close').onclick = closeModal;
 }
