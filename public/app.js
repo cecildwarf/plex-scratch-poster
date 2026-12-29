@@ -155,7 +155,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=23" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=24" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -753,7 +753,7 @@ function openScratch(item) {
       for (let i = 3; i < data.length; i += 64) { total++; if (data[i] < 40) clear++; }
       const pct = Math.round(100 * clear / total);
       modal.querySelector('#scratch-pct').textContent = `${pct}% scratched`;
-      if (pct >= 42) finish();
+      if (pct >= 60) finish();
     }
   };
   const pos = (e) => {
