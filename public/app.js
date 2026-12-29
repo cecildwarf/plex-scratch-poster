@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=8" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=9" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -511,26 +511,22 @@ function renderBoard(keepScroll = false) {
     }
     tiles.push(tileHtml(item, chart));
   });
-  const banner = `<div class="board-banner" aria-hidden="true">
-      <div class="banner-main"><span class="star">✦</span><span class="best">BEST</span>
-        <span class="hundred">${chart.total}</span><span class="star">✦</span></div>
-      <div class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'} ON THE SERVER</div>
-    </div>`;
-  app.innerHTML = `
-    <div class="board-head">
-      <h1>${esc(chart.title)}</h1>
-      ${chart.mine ? `<button class="btn spin-btn small" id="roulette-btn">Spin a random pick</button>` : ''}
-    </div>
-    <div class="goal-progress">
+  const plaque = `<div class="plaque">
+      <div class="plaque-eyebrow">✦ BEST ${chart.total} ${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'} ON THE SERVER ✦</div>
+      <h1 class="plaque-title">${esc(chart.title)}</h1>
+      ${chart.mine ? '' : `<div class="plaque-owner">${esc(chart.owner?.username || 'Someone')}</div>`}
+      <div class="plaque-rule"></div>
       <div class="goal-row">
         <div class="goal-count">${chart.scratched}<span>/${chart.total}</span></div>
-        <div class="goal-label">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}SCRATCHED
+        <div class="goal-label">SCRATCHED
           ${chart.ready ? `<span class="goal-ready">✦ ${chart.ready} ready!</span>` : ''}</div>
         <div class="goal-pct">${chart.progressPct}%</div>
       </div>
       <div class="progress-track goal-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
-    </div>
-    <div class="board">${banner}<div class="tiles">${tiles.join('')}</div></div>
+      ${chart.mine ? `<button class="btn spin-btn plaque-spin" id="roulette-btn">Spin a random pick</button>` : ''}
+    </div>`;
+  app.innerHTML = `
+    <div class="board">${plaque}<div class="tiles">${tiles.join('')}</div></div>
     ${chart.mine ? `<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
       <button class="btn secondary small" id="vis-btn">${chart.visibility === 'users'
         ? '👁 Visible in gallery' : '🔒 Private'}</button>
