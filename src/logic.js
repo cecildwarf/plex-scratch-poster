@@ -87,9 +87,13 @@ function passesFilters(item, filters) {
   if (f.genresInclude.length &&
       !f.genresInclude.some(g => genres.includes(g.toLowerCase()))) return false;
   if (f.genresExclude.some(g => genres.includes(g.toLowerCase()))) return false;
+  // Hard cap: R / TV-MA and above never chart, even with no ceiling set —
+  // Cecil's server holds none on purpose; any present is a mistake.
+  // Unrated passes (his standing PG-13-and-lower-or-unrated rule).
+  const rank = contentRank(item.contentRating);
+  if (rank !== null && rank > CONTENT_RANK['PG-13']) return false;
   if (f.maxContentRating) {
     const ceiling = contentRank(f.maxContentRating);
-    const rank = contentRank(item.contentRating);
     if (ceiling !== null && rank !== null && rank > ceiling) return false;
   }
   if (f.decades.length) {

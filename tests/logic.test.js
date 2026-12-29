@@ -69,6 +69,13 @@ test('content-rating ceiling and decade filter; unrated passes ceiling', () => {
   assert.equal(L.passesFilters({ type: 'movie', genres: [], contentRating: 'PG', year: 1985 }, f), false);
   assert.equal(L.passesFilters({ type: 'show', genres: [], contentRating: 'TV-MA', year: 1995 },
     L.normaliseFilters({ maxContentRating: 'PG-13', includeTv: true })), false);
+  // Hard cap: R+ never charts even with no ceiling; unrated still passes.
+  const open = L.normaliseFilters({ includeTv: true });
+  assert.equal(L.passesFilters({ type: 'movie', genres: [], contentRating: 'R', year: 1995 }, open), false);
+  assert.equal(L.passesFilters({ type: 'movie', genres: [], contentRating: 'NC-17', year: 1995 }, open), false);
+  assert.equal(L.passesFilters({ type: 'show', genres: [], contentRating: 'TV-MA', year: 1995 }, open), false);
+  assert.equal(L.passesFilters({ type: 'movie', genres: [], contentRating: 'PG-13', year: 1995 }, open), true);
+  assert.equal(L.passesFilters({ type: 'movie', genres: [], contentRating: null, year: 1995 }, open), true);
 });
 
 test('selectTop ranks by boosted score and limits to 100', () => {

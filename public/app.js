@@ -362,7 +362,6 @@ async function viewCreate() {
       <select class="select" id="max-rating">
         <option value="">No limit</option><option value="G">G</option>
         <option value="PG">PG</option><option value="PG-13">PG-13</option>
-        <option value="R">R</option>
       </select></div>
     <div class="toggle-row"><div><div class="t-title">Include films I've already seen</div></div>
       <button class="switch" id="tg-seen" role="switch" aria-checked="false" aria-label="Include seen"></button></div>
