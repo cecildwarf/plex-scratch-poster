@@ -748,6 +748,22 @@ async function handleApi(req, res, url) {
       db.prepare('UPDATE charts SET visibility=? WHERE id=?').run(vis, chart.id);
       return sendJson(res, 200, { visibility: vis });
     }
+    if (sub === '/spin' && method === 'POST') {
+      // Uniform random pick among locked tiles, excluding the last 10
+      // winners on this chart (they rejoin with equal odds after that).
+      const locked = db.prepare(
+        "SELECT id FROM chart_items WHERE chart_id=? AND state='locked'").all(chart.id);
+      if (!locked.length) return sendJson(res, 409, { error: 'Nothing left to spin.' });
+      const recent = db.prepare(
+        'SELECT item_id FROM spin_history WHERE chart_id=? ORDER BY id DESC LIMIT 10')
+        .all(chart.id).map(r => r.item_id);
+      let pool = locked.filter(i => !recent.includes(i.id));
+      if (!pool.length) pool = locked; // fewer locked than the exclusion window
+      const winner = pool[crypto.randomInt(pool.length)];
+      db.prepare('INSERT INTO spin_history (chart_id, item_id, at) VALUES (?,?,?)')
+        .run(chart.id, winner.id, nowSec());
+      return sendJson(res, 200, { itemId: winner.id });
+    }
     if (sub === '/refresh' && method === 'POST') {
       await syncUser(user).catch(e => console.warn('[scratch-poster] user sync:', e.message));
       await refreshChart(chart);

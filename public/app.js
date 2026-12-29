@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=13" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=14" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -688,18 +688,18 @@ function openScratch(item) {
 }
 
 /* ---------------- roulette ---------------- */
-function spinRoulette() {
+async function spinRoulette() {
   const chart = state.chart;
   const pool = chart.items.filter(i => i.state === 'locked');
   if (!pool.length) { toast('Nothing left to spin.'); return; }
-  // Uniform pick via crypto RNG with rejection sampling (no modulo bias):
-  // every locked tile has exactly equal odds, repeats allowed.
-  const winner = pool[(() => {
-    const limit = Math.floor(0x100000000 / pool.length) * pool.length;
-    const buf = new Uint32Array(1);
-    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
-    return buf[0] % pool.length;
-  })()];
+  // Server picks uniformly at random among locked tiles, excluding the
+  // last 10 winners on this chart; after 10 spins they rejoin equally.
+  let winner;
+  try {
+    const r = await api(`/api/charts/${chart.id}/spin`, { method: 'POST' });
+    winner = chart.items.find(i => i.id === r.itemId);
+  } catch { winner = null; }
+  if (!winner) { toast('Spin failed — try again.'); return; }
   const ordered = [...chart.items].sort((a, b) => a.rank - b.rank);
   const tileEls = new Map([...document.querySelectorAll('[data-tile]')]
     .map(el => [Number(el.dataset.tile), el]));
