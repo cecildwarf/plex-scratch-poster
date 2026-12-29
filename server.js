@@ -715,7 +715,14 @@ async function handleApi(req, res, url) {
       if (!mine && chart.visibility !== 'users') {
         return sendJson(res, 403, { error: 'This chart is private.' });
       }
-      if (mine) await refreshChart(chart).catch(e => console.warn('[scratch-poster] refresh:', e.message));
+      if (mine) {
+        // Auto check-watches on board open: pull fresh Plex state (throttled
+        // to once a minute per user), then re-evaluate unlocks.
+        if (nowSec() - (user.last_sync || 0) > 60) {
+          await syncUser(user).catch(e => console.warn('[scratch-poster] auto sync:', e.message));
+        }
+        await refreshChart(chart).catch(e => console.warn('[scratch-poster] refresh:', e.message));
+      }
       return sendJson(res, 200, { chart: chartPayload(chart, user.id) });
     }
     // Artwork resolution is harmless cache-filling; gallery viewers may trigger it.

@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=5" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=6" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -462,6 +462,19 @@ function tileHtml(item, chart) {
   </button>`;
 }
 
+// Coming back to the tab (e.g. after watching on Plex) re-checks watches.
+let lastBoardCheck = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !state.chart?.mine) return;
+  if (Date.now() - lastBoardCheck < 60000) return;
+  lastBoardCheck = Date.now();
+  const id = state.chart.id;
+  try {
+    const chart = (await api(`/api/charts/${id}`)).chart;
+    if (state.chart?.id === id) { state.chart = chart; renderBoard(true); }
+  } catch { /* keep showing the board */ }
+});
+
 async function viewBoard(chartId) {
   loading('Unrolling the board…');
   let chart;
@@ -508,8 +521,7 @@ function renderBoard(keepScroll = false) {
   app.innerHTML = `
     <div class="board-head">
       <h1>${esc(chart.title)}</h1>
-      ${chart.mine ? `<button class="btn spin-btn small" id="roulette-btn">Spin a random pick</button>
-        <button class="btn secondary small" id="refresh-btn">↻ Check watches</button>` : ''}
+      ${chart.mine ? `<button class="btn spin-btn small" id="roulette-btn">Spin a random pick</button>` : ''}
     </div>
     <p class="sub">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}
       ${chart.scratched}/${chart.total} scratched (${chart.progressPct}%)
@@ -532,17 +544,6 @@ function renderBoard(keepScroll = false) {
   });
   const rouletteBtn = $('#roulette-btn');
   if (rouletteBtn) rouletteBtn.onclick = spinRoulette;
-  const refreshBtn = $('#refresh-btn');
-  if (refreshBtn) refreshBtn.onclick = async () => {
-    refreshBtn.disabled = true; refreshBtn.textContent = 'Checking Plex…';
-    try {
-      const before = state.chart.ready;
-      state.chart = (await api(`/api/charts/${chart.id}/refresh`, { method: 'POST' })).chart;
-      renderBoard(true);
-      const gained = state.chart.ready - before;
-      toast(gained > 0 ? `✦ ${gained} ready to scratch` : 'All caught up.');
-    } catch (e) { toast(e.message); renderBoard(true); }
-  };
   const visBtn = $('#vis-btn');
   if (visBtn) visBtn.onclick = async () => {
     const next = chart.visibility === 'users' ? 'private' : 'users';
