@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=29" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=30" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -680,6 +680,7 @@ function openDetail(item) {
       ? `<div class="scratch-stage" style="width:min(64vw,260px)">${stickerHtml(item)}</div>`
       : poster ? `<img class="detail-poster" src="${esc(poster)}" alt="" onerror="this.remove()">` : ''}
     ${scoreLine(item)}
+    ${item.state !== 'locked' ? '<div class="trivia" id="detail-trivia" hidden></div>' : ''}
     ${item.type === 'show' && item.progressLabel
       ? `<p class="score-line">Season 1 progress: <b>${esc(item.progressLabel)}</b></p>` : ''}
     ${item.watchUrl ? `<a class="btn teal" href="${esc(item.watchUrl)}" target="_blank" rel="noopener"
@@ -689,6 +690,7 @@ function openDetail(item) {
           ? 'Demo: watch next S1 episode' : 'Demo: simulate watching'}</button>` : ''}
     <button class="btn secondary" id="detail-close">Close</button>`);
   modal.querySelector('#detail-close').onclick = closeModal;
+  loadTrivia(chart, item, modal.querySelector('#detail-trivia'));
   const dw = modal.querySelector('#demo-watch');
   if (dw) dw.onclick = async () => {
     try {
@@ -708,6 +710,7 @@ function openScratch(item) {
     <h2>✦ #${item.rank} ${esc(item.title)}</h2>
     <div class="scratch-stage">${stickerHtml(item)}<canvas id="scratch-canvas"></canvas></div>
     <p class="sub" id="scratch-pct">0% scratched</p>
+    <div class="trivia" id="scratch-trivia" hidden></div>
     <button class="btn secondary" id="scratch-reveal">Reveal it for me</button>
     <button class="btn secondary" id="scratch-close">Later</button>`);
   modal.querySelector('#scratch-close').onclick = closeModal;
@@ -732,6 +735,7 @@ function openScratch(item) {
     if (revealed) return;
     revealed = true;
     modal.querySelector('#scratch-pct').textContent = 'Revealed! ✦';
+    loadTrivia(chart, item, modal.querySelector('#scratch-trivia'));
     canvas.style.transition = 'opacity .5s';
     canvas.style.opacity = '0';
     celebrate();
@@ -992,3 +996,14 @@ async function boot(afterLogin = false) {
 }
 window.navigate = navigate;
 boot();
+
+async function loadTrivia(chart, item, el) {
+  if (!el) return;
+  try {
+    const r = await api(`/api/charts/${chart.id}/items/${item.id}/trivia`);
+    if (!r.fact) return;
+    el.innerHTML = `<b>✦ Did you know?</b> ${esc(r.fact)}` +
+      (r.source ? ` <a href="${esc(r.source)}" target="_blank" rel="noopener">Wikipedia</a>` : '');
+    el.hidden = false;
+  } catch {}
+}

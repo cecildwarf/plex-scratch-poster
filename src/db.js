@@ -60,6 +60,8 @@ function openDb(dataDir) {
       backdrop_url TEXT, disc_url TEXT, source TEXT,
       status TEXT, checked_at INTEGER
     );
+    CREATE TABLE IF NOT EXISTS trivia (
+      guid TEXT PRIMARY KEY, fact TEXT, source TEXT, checked_at INTEGER);
     CREATE TABLE IF NOT EXISTS spin_history (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       chart_id INTEGER, item_id INTEGER, at INTEGER

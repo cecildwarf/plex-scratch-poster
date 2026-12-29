@@ -317,3 +317,8 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 .tile{min-width:0}
 .tile .tile-title{overflow-wrap:break-word}
 #topbar{background:#0b0b10;padding-top:max(8px,env(safe-area-inset-top))}
+
+.trivia{margin:12px auto;padding:12px 14px;max-width:420px;text-align:left;line-height:1.45;
+  background:rgba(230,200,122,.08);border:1px solid rgba(230,200,122,.35);border-radius:12px}
+.trivia b{color:var(--gold)}
+.trivia a{color:var(--muted);font-size:12px}

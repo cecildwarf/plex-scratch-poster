@@ -7,6 +7,7 @@ const { openDb, makeCipher } = require('./src/db');
 const logic = require('./src/logic');
 const plex = require('./src/plex');
 const { resolveArtwork } = require('./src/artwork');
+const { fetchTrivia } = require('./src/trivia');
 const { demoItems } = require('./src/demo');
 const LOGO_ASSETS = require('./src/logo-data');
 
@@ -787,6 +788,22 @@ async function handleApi(req, res, url) {
     if (sub === '/artwork' && method === 'POST' && (mine || chart.visibility === 'users')) {
       const result = await resolveChartArtwork(chart.id, 25);
       return sendJson(res, 200, { ...result, chart: chartPayload(chart, user.id) });
+    }
+    const triviaMatch = sub.match(/^\/items\/(\d+)\/trivia$/);
+    if (triviaMatch && method === 'GET' && (mine || chart.visibility === 'users')) {
+      const item = db.prepare('SELECT * FROM chart_items WHERE id=? AND chart_id=?')
+        .get(Number(triviaMatch[1]), chart.id);
+      if (!item) return sendJson(res, 404, { error: 'Tile not found.' });
+      if (item.state === 'locked') return sendJson(res, 403, { error: 'Unlock it first.' });
+      let row = db.prepare('SELECT * FROM trivia WHERE guid=?').get(item.guid);
+      if (!row) {
+        let found = null;
+        try { found = await fetchTrivia(item.title, item.year); } catch {}
+        db.prepare('INSERT OR REPLACE INTO trivia (guid,fact,source,checked_at) VALUES (?,?,?,?)')
+          .run(item.guid, found?.fact || null, found?.source || null, nowSec());
+        row = { fact: found?.fact || null, source: found?.source || null };
+      }
+      return sendJson(res, 200, { fact: row.fact, source: row.source });
     }
     // Everything below is owner-only, enforced server-side (gallery is view-only).
     if (!mine) return sendJson(res, 403, { error: 'View only — this is someone else\'s chart.' });
