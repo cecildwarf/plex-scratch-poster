@@ -107,6 +107,19 @@ h2{font-family:Georgia,serif;font-size:22px;margin:22px 0 10px}
 .star-btn.on{color:var(--gold);text-shadow:0 0 10px rgba(230,200,122,.8)}
 .progress-track{height:10px;background:#0a0a10;border:1px solid var(--line);
   border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.goal-progress{margin:14px 0 16px}
+.goal-row{display:flex;align-items:baseline;gap:14px}
+.goal-count{font-family:Georgia,serif;font-size:44px;font-weight:900;line-height:1;color:var(--gold);
+  text-shadow:0 0 22px rgba(230,200,122,.55)}
+.goal-count span{font-size:24px;color:var(--muted);text-shadow:none}
+.goal-label{flex:1;letter-spacing:3px;font-size:13px;font-weight:800;color:#cfc7ae}
+.goal-ready{display:block;margin-top:4px;letter-spacing:1px;color:var(--gold);
+  text-shadow:0 0 14px rgba(230,200,122,.8)}
+.goal-pct{font-family:Georgia,serif;font-size:44px;font-weight:900;line-height:1;color:#fff3c4;
+  text-shadow:0 0 22px rgba(255,233,168,.65)}
+.goal-track{height:16px;margin:10px 0 0;border-color:rgba(230,200,122,.45);
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.8),0 0 14px rgba(230,200,122,.25)}
+.goal-track .progress-fill{box-shadow:0 0 16px rgba(230,200,122,.9)}
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--foil2),var(--gold));
   border-radius:999px;transition:width .6s ease}
 .ready-pill{display:inline-block;background:rgba(230,200,122,.16);color:var(--gold);

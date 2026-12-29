@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=7" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=8" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -521,10 +521,15 @@ function renderBoard(keepScroll = false) {
       <h1>${esc(chart.title)}</h1>
       ${chart.mine ? `<button class="btn spin-btn small" id="roulette-btn">Spin a random pick</button>` : ''}
     </div>
-    <p class="sub">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}
-      ${chart.scratched}/${chart.total} scratched (${chart.progressPct}%)
-      ${chart.ready ? `· <b style="color:var(--gold)">${chart.ready} ready!</b>` : ''}</p>
-    <div class="progress-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
+    <div class="goal-progress">
+      <div class="goal-row">
+        <div class="goal-count">${chart.scratched}<span>/${chart.total}</span></div>
+        <div class="goal-label">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}SCRATCHED
+          ${chart.ready ? `<span class="goal-ready">✦ ${chart.ready} ready!</span>` : ''}</div>
+        <div class="goal-pct">${chart.progressPct}%</div>
+      </div>
+      <div class="progress-track goal-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
+    </div>
     <div class="board">${banner}<div class="tiles">${tiles.join('')}</div></div>
     ${chart.mine ? `<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
       <button class="btn secondary small" id="vis-btn">${chart.visibility === 'users'
