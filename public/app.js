@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=11" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=12" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -697,7 +697,7 @@ function spinRoulette() {
   const tileEls = new Map([...document.querySelectorAll('[data-tile]')]
     .map(el => [Number(el.dataset.tile), el]));
   const finish = () => {
-    document.querySelectorAll('.roulette-hit').forEach(el => el.classList.remove('roulette-hit'));
+    document.querySelectorAll('.roulette-hit,.roulette-trail1,.roulette-trail2').forEach(el => el.classList.remove('roulette-hit','roulette-trail1','roulette-trail2'));
     const el = tileEls.get(winner.id);
     if (el) {
       el.classList.add('roulette-winner');
@@ -707,6 +707,7 @@ function spinRoulette() {
     celebrate();
     setTimeout(() => {
       document.querySelectorAll('.roulette-winner').forEach(e => e.classList.remove('roulette-winner'));
+      document.querySelector('.board')?.classList.remove('spinning');
       const modal = openModal(`
         ${winner.artwork?.poster ? `<img class="detail-poster" src="${esc(winner.artwork.poster)}" alt="" onerror="this.remove()">` : ''}
         <h2>#${winner.rank} ${esc(winner.title)}</h2>
@@ -733,13 +734,21 @@ function spinRoulette() {
   const weights = sequence.map((_, i) => 1 + 3 * Math.pow(i / Math.max(1, sequence.length - 1), 3));
   const unit = TOTAL_MS / weights.reduce((a, b) => a + b, 0);
   let step = 0, lastScroll = 0;
+  const trail = [];
+  document.querySelector('.board')?.classList.add('spinning');
   const tick = () => {
-    document.querySelectorAll('.roulette-hit').forEach(el => el.classList.remove('roulette-hit'));
     if (step >= sequence.length) { finish(); return; }
     const item = sequence[step];
     const el = tileEls.get(item.id);
     if (el) {
-      el.classList.add('roulette-hit');
+      trail.unshift(el);
+      trail.forEach((t, i) => {
+        t.classList.remove('roulette-hit', 'roulette-trail1', 'roulette-trail2');
+        if (i === 0) t.classList.add('roulette-hit');
+        else if (i === 1) t.classList.add('roulette-trail1');
+        else if (i === 2) t.classList.add('roulette-trail2');
+      });
+      trail.length = Math.min(trail.length, 3);
       const r = el.getBoundingClientRect();
       const now = performance.now();
       if ((r.top < 110 || r.bottom > window.innerHeight - 70) && now - lastScroll > 280) {
