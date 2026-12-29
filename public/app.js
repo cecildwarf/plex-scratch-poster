@@ -155,7 +155,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=22" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=23" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -725,6 +725,7 @@ function openScratch(item) {
   const finish = async () => {
     if (revealed) return;
     revealed = true;
+    modal.querySelector('#scratch-pct').textContent = 'Revealed! ✦';
     canvas.style.transition = 'opacity .5s';
     canvas.style.opacity = '0';
     celebrate();
@@ -735,12 +736,12 @@ function openScratch(item) {
       state.chart.scratched++; state.chart.ready = Math.max(0, state.chart.ready - 1);
       state.chart.progressPct = Math.round(100 * state.chart.scratched / state.chart.total);
     } catch (e) { toast(e.message); }
-    modal.querySelector('#scratch-pct').textContent = 'Revealed! ✦';
     const revealBtn = modal.querySelector('#scratch-reveal');
     revealBtn.textContent = 'Back to the poster';
     revealBtn.onclick = () => { closeModal(); renderBoard(true); };
   };
   const scratchAt = (x, y) => {
+    if (revealed) return;
     ctx.lineWidth = size * .14; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
     ctx.moveTo(last ? last.x : x, last ? last.y : y);
