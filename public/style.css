@@ -57,6 +57,18 @@ h2{font-family:Georgia,serif;font-size:22px;margin:22px 0 10px}
 .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);box-shadow:none}
 .btn:disabled{opacity:.5;pointer-events:none}
 .btn.small{min-height:44px;padding:8px 14px;font-size:14px;border-radius:12px}
+.btn.spin-btn{position:relative;overflow:hidden;font-weight:900;letter-spacing:.02em;color:#2a1d03;
+  background:linear-gradient(115deg,#8a6420,#e6c87a 30%,#fff3c4 50%,#e6c87a 70%,#8a6420);
+  background-size:220% 100%;border:2px solid #ffe9a8;
+  box-shadow:0 0 0 1px rgba(138,100,32,.9),0 0 18px 4px rgba(230,200,122,.75),0 6px 22px rgba(217,169,79,.45);
+  animation:spin-shine 2.6s linear infinite,spin-glow 1.8s ease-in-out infinite}
+.btn.spin-btn::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);
+  transform:translateX(-120%);animation:spin-sweep 2.6s ease-in-out infinite}
+@keyframes spin-shine{to{background-position:220% 0}}
+@keyframes spin-sweep{55%,100%{transform:translateX(120%)}}
+@keyframes spin-glow{50%{box-shadow:0 0 0 1px rgba(138,100,32,.9),0 0 30px 10px rgba(255,233,168,.95),0 6px 26px rgba(217,169,79,.6)}}
+@media (prefers-reduced-motion:reduce){.btn.spin-btn,.btn.spin-btn::after{animation:none}}
 
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
   border-radius:var(--radius);padding:16px}
