@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=32" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=33" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -736,6 +736,7 @@ function openScratch(item) {
     revealed = true;
     modal.querySelector('#scratch-pct').textContent = 'Revealed!';
     loadTrivia(chart, item, modal.querySelector('#scratch-trivia'));
+    modal.querySelector('#scratch-close').hidden = true;
     canvas.style.transition = 'opacity .5s';
     canvas.style.opacity = '0';
     celebrate();
