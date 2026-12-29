@@ -765,13 +765,6 @@ async function handleApi(req, res, url) {
     }) });
   }
 
-  const badgeMatch = p.match(/^\/badge\/(\d+)\.webp$/);
-  if (badgeMatch && method === 'GET') {
-    const b = BADGES[Number(badgeMatch[1]) - 1];
-    if (!b) return sendJson(res,404,{error:'No badge.'});
-    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=31536000, immutable'});
-    return res.end(Buffer.from(b,'base64'));
-  }
   if (p === '/api/achievements' && method === 'GET') {
     const charts = db.prepare('SELECT * FROM charts WHERE owner_id=?').all(user.id);
     const items = db.prepare(`SELECT ci.*, l.genres_json, l.content_rating
@@ -970,6 +963,13 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': upstream.headers.get('content-type') || 'image/jpeg',
         'Cache-Control': 'private, max-age=86400' });
       return res.end(Buffer.from(await upstream.arrayBuffer()));
+    }
+    const badgeMatch = url.pathname.match(/^\/badge\/(\d+)\.webp$/);
+    if (badgeMatch && req.method === 'GET') {
+      const b = BADGES[Number(badgeMatch[1]) - 1];
+      if (!b) return sendJson(res,404,{error:'No badge.'});
+      res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
+      return res.end(Buffer.from(b,'base64'));
     }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     return serveStatic(req, res, url.pathname);

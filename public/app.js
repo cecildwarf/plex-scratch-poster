@@ -1052,7 +1052,7 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=2" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
