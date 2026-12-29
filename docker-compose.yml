@@ -1,0 +1,15 @@
+services:
+  scratch-poster:
+    build: .
+    container_name: scratch-poster
+    restart: unless-stopped
+    ports:
+      - "3020:3020"
+    volumes:
+      - ./data:/data
+    # No .env needed. First Plex login claims the app and the setup
+    # wizard collects the free Fanart.tv / TMDB keys in the UI.
+    # Optional power-user overrides only (never required):
+    # environment:
+    #   PLEX_URL: http://192.168.68.66:32400
+    #   DEMO_MODE: "1"
