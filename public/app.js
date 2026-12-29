@@ -142,6 +142,7 @@ function stickerHtml(item) {
   // Clearart is a transparent cutout: it sits on the gradient alone.
   // Layering it over the poster/backdrop doubles the scene and logo.
   if (a.clearart) {
+    if (a.backdrop) layers.push(`<img class="bg-art" src="${esc(a.backdrop)}" alt="" loading="eager" onerror="this.remove()">`);
     layers.push(`<img class="clearart" src="${esc(a.clearart)}" alt="" loading="eager" onerror="this.remove()">`);
   } else {
     if (a.poster) layers.push(`<img class="poster" src="${esc(a.poster)}" alt="" loading="eager" onerror="this.remove()">`);
@@ -158,7 +159,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=25" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=26" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
