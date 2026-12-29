@@ -355,3 +355,4 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 
 /* fill the status-bar gap above the sticky header so tiles never show above it */
 #topbar{box-shadow:0 -160px 0 0 #0b0b10}
+#topbar::before{content:'';position:absolute;left:50%;transform:translateX(-50%);bottom:100%;width:100vw;height:240px;background:#0b0b10;pointer-events:none}
