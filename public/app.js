@@ -139,16 +139,13 @@ function stickerHtml(item) {
   // shows through beside transparent clearart.
   if (!a.clearart && !a.poster && !a.backdrop && !a.logo)
     layers.push(`<div class="title-tile">${esc(item.title)}</div>`);
-  // Clearart is a transparent cutout: it sits on the gradient alone.
-  // Layering it over the poster/backdrop doubles the scene and logo.
-  if (a.clearart) {
-    if (a.backdrop) layers.push(`<img class="bg-art" src="${esc(a.backdrop)}" alt="" loading="eager" onerror="this.remove()">`);
-    layers.push(`<img class="clearart" src="${esc(a.clearart)}" alt="" loading="eager" onerror="this.remove()">`);
-  } else {
-    if (a.poster) layers.push(`<img class="poster" src="${esc(a.poster)}" alt="" loading="eager" onerror="this.remove()">`);
-    if (a.backdrop) layers.push(`<img class="poster" src="${esc(a.backdrop)}" alt="" loading="eager" onerror="this.remove()">`);
-    if (a.logo) layers.push(`<img class="logo" src="${esc(a.logo)}" alt="" loading="eager" onerror="this.remove()">`);
-  }
+  // Background picture + clearart logo centred on top. The character
+  // clearart cutout doubles the scene over a backdrop, so the logo
+  // alone is the sticker; clearart only when there is no logo.
+  if (a.backdrop) layers.push(`<img class="bg-art" src="${esc(a.backdrop)}" alt="" loading="eager" onerror="this.remove()">`);
+  else if (a.poster) layers.push(`<img class="bg-art" src="${esc(a.poster)}" alt="" loading="eager" onerror="this.remove()">`);
+  if (a.logo) layers.push(`<img class="logo-art" src="${esc(a.logo)}" alt="" loading="eager" onerror="this.remove()">`);
+  else if (a.clearart) layers.push(`<img class="clearart" src="${esc(a.clearart)}" alt="" loading="eager" onerror="this.remove()">`);
   return `<div class="sticker" style="${bg}">${layers.join('')}</div>`;
 }
 
@@ -159,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=26" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=27" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
