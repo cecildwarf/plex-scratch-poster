@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=27" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=28" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -337,6 +337,7 @@ function showChartInfo(c) {
     ['Excluded', f.genresExclude?.length ? f.genresExclude.join(', ') : 'None'],
     ['Max rating', f.maxContentRating || 'No limit'],
     ['Decades', f.decades?.length ? f.decades.map(d => d + 's').join(', ') : 'All'],
+    ['Decades excluded', f.decadesExclude?.length ? f.decadesExclude.map(d => d + 's').join(', ') : 'None'],
     ['Already seen', f.includeSeen ? 'Included' : 'Excluded'],
     ['TV shows', f.includeTv ? 'Included' : 'Movies only'],
     ['Visibility', c.visibility === 'private' ? 'Private' : 'All users'],
@@ -423,7 +424,7 @@ async function viewCreate() {
   const genreState = new Map(); // name -> 'inc' | 'exc'
   genreState.set('Horror', 'exc');
   const decades = [1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
-  const decadeState = new Set();
+  const decadeState = new Map(); // decade -> 'inc' | 'exc'
   const toggles = { includeSeen: false, includeTv: false };
 
   app.innerHTML = `<div style="max-width:760px;margin:0 auto"><h1>New Top 100</h1>
@@ -432,7 +433,7 @@ async function viewCreate() {
     <fieldset class="field"><legend>Genres</legend>
       <div class="chips" id="genre-chips">
         ${state.genres.map(g => `<button class="chip ${genreState.get(g.name) === 'exc' ? 'exc' : ''}"
-          data-genre="${esc(g.name)}">${esc(g.name)} · ${g.count}</button>`).join('')}
+          data-genre="${esc(g.name)}" data-label="${esc(g.name)} · ${g.count}">${esc(g.name)} · ${g.count}</button>`).join('')}
       </div></fieldset>
     <fieldset class="field"><legend>Decades</legend>
       <div class="chips" id="decade-chips">
@@ -454,7 +455,8 @@ async function viewCreate() {
   const filters = () => ({
     genresInclude: [...genreState.entries()].filter(([, v]) => v === 'inc').map(([k]) => k),
     genresExclude: [...genreState.entries()].filter(([, v]) => v === 'exc').map(([k]) => k),
-    decades: [...decadeState],
+    decades: [...decadeState.entries()].filter(([,v])=>v==='inc').map(([k])=>k),
+    decadesExclude: [...decadeState.entries()].filter(([,v])=>v==='exc').map(([k])=>k),
     maxContentRating: $('#max-rating').value || null,
     includeSeen: toggles.includeSeen, includeTv: toggles.includeTv, limit: 100,
   });
@@ -478,7 +480,7 @@ async function viewCreate() {
       const next = cur === undefined ? 'inc' : cur === 'inc' ? 'exc' : undefined;
       if (next) genreState.set(name, next); else genreState.delete(name);
       chip.className = 'chip' + (next ? ' ' + next : '');
-      chip.textContent = `${name}${next === 'inc' ? ' ✓' : next === 'exc' ? ' ✗' : ''}`;
+      chip.textContent = `${chip.dataset.label}${next === 'inc' ? ' ✓' : next === 'exc' ? ' ✗' : ''}`;
       updatePreview();
     };
     if (genreState.get(chip.dataset.genre) === 'exc') chip.textContent += ' ✗';
@@ -486,8 +488,11 @@ async function viewCreate() {
   document.querySelectorAll('#decade-chips .chip').forEach(chip => {
     chip.onclick = () => {
       const d = Number(chip.dataset.decade);
-      decadeState.has(d) ? decadeState.delete(d) : decadeState.add(d);
-      chip.className = 'chip' + (decadeState.has(d) ? ' inc' : '');
+      const cur = decadeState.get(d);
+      const next = cur === undefined ? 'inc' : cur === 'inc' ? 'exc' : undefined;
+      if (next) decadeState.set(d, next); else decadeState.delete(d);
+      chip.className = 'chip' + (next ? ' ' + next : '');
+      chip.textContent = `${d}s${next === 'inc' ? ' ✓' : next === 'exc' ? ' ✗' : ''}`;
       updatePreview();
     };
   });

@@ -57,7 +57,8 @@ const DEFAULT_FILTERS = {
   genresInclude: [],
   genresExclude: ['Horror'], // Cecil taste guard: horror out unless explicitly included
   maxContentRating: null,    // e.g. 'PG-13'; null = no ceiling. Unrated always passes.
-  decades: [],               // e.g. [1980, 1990]; empty = all
+  decades: [],               // include, e.g. [1980, 1990]; empty = all
+  decadesExclude: [],        // e.g. [1930]; never chart these
   includeSeen: false,
   includeTv: false,
   limit: 100,
@@ -71,6 +72,8 @@ function normaliseFilters(input = {}) {
   const inc = new Set(f.genresInclude.map(g => g.toLowerCase()));
   f.genresExclude = f.genresExclude.filter(g => !inc.has(g.toLowerCase()));
   f.decades = Array.isArray(f.decades) ? f.decades.map(Number).filter(Boolean) : [];
+  f.decadesExclude = Array.isArray(f.decadesExclude) ? f.decadesExclude.map(Number).filter(Boolean) : [];
+  f.decadesExclude = f.decadesExclude.filter(d => !f.decades.includes(d));
   f.includeSeen = !!f.includeSeen;
   f.includeTv = !!f.includeTv;
   f.limit = Math.min(200, Math.max(1, Number(f.limit) || 100));
@@ -100,6 +103,10 @@ function passesFilters(item, filters) {
     if (!item.year) return false;
     const decade = Math.floor(item.year / 10) * 10;
     if (!f.decades.includes(decade)) return false;
+  }
+  if (f.decadesExclude.length && item.year) {
+    const decade = Math.floor(item.year / 10) * 10;
+    if (f.decadesExclude.includes(decade)) return false;
   }
   return true;
 }
