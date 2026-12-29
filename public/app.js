@@ -346,7 +346,7 @@ async function viewCreate() {
   const decadeState = new Set();
   const toggles = { includeSeen: false, includeTv: false };
 
-  app.innerHTML = `<h1>New Top 100</h1>
+  app.innerHTML = `<div style="max-width:760px;margin:0 auto"><h1>New Top 100</h1>
     <div class="field"><label for="chart-title">Chart name</label>
       <input type="text" id="chart-title" placeholder="My Top 100" maxlength="60"></div>
     <fieldset class="field"><legend>Genres</legend>
@@ -370,7 +370,7 @@ async function viewCreate() {
       <button class="switch" id="tg-tv" role="switch" aria-checked="false" aria-label="Include TV"></button></div>
     <p class="preview-count" id="preview">Counting…</p>
     <button class="btn" id="create-btn" style="width:100%">Generate my chart ✦</button>
-    <div id="create-msg"></div>`;
+    <div id="create-msg"></div></div>`;
 
   const filters = () => ({
     genresInclude: [...genreState.entries()].filter(([, v]) => v === 'inc').map(([k]) => k),
@@ -550,9 +550,12 @@ function openModal(html) {
   root.querySelector('.modal-backdrop').onclick = (e) => {
     if (e.target.classList.contains('modal-backdrop')) closeModal();
   };
-  return root.querySelector('.modal');
+  document.onkeydown = (e) => { if (e.key === 'Escape') closeModal(); };
+  const modal = root.querySelector('.modal');
+  modal.querySelector('button,a')?.focus({ preventScroll: true });
+  return modal;
 }
-function closeModal() { $('#modal-root').innerHTML = ''; }
+function closeModal() { $('#modal-root').innerHTML = ''; document.onkeydown = null; }
 function confirmModal(title, body, actionLabel, onConfirm) {
   const modal = openModal(`<h2>${esc(title)}</h2><p class="sub">${esc(body)}</p>
     <div class="row"><button class="btn secondary" id="cf-cancel">Keep it</button>
@@ -666,6 +669,7 @@ function openScratch(item) {
   canvas.addEventListener('pointerdown', e => { scratching = true; last = null; canvas.setPointerCapture(e.pointerId); const p = pos(e); scratchAt(p.x, p.y); });
   canvas.addEventListener('pointermove', e => { if (scratching) { const p = pos(e); scratchAt(p.x, p.y); } });
   canvas.addEventListener('pointerup', () => { scratching = false; last = null; });
+  canvas.addEventListener('pointercancel', () => { scratching = false; last = null; });
   modal.querySelector('#scratch-reveal').onclick = finish;
 }
 
