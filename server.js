@@ -9,6 +9,7 @@ const plex = require('./src/plex');
 const { resolveArtwork } = require('./src/artwork');
 const { fetchTrivia } = require('./src/trivia');
 const { ACHIEVEMENTS, buildStats } = require('./src/achievements');
+const BADGES = require('./src/badge-data');
 const { demoItems } = require('./src/demo');
 const LOGO_ASSETS = require('./src/logo-data');
 
@@ -764,6 +765,13 @@ async function handleApi(req, res, url) {
     }) });
   }
 
+  const badgeMatch = p.match(/^\/badge\/(\d+)\.webp$/);
+  if (badgeMatch && method === 'GET') {
+    const b = BADGES[Number(badgeMatch[1]) - 1];
+    if (!b) return sendJson(res,404,{error:'No badge.'});
+    res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=31536000, immutable'});
+    return res.end(Buffer.from(b,'base64'));
+  }
   if (p === '/api/achievements' && method === 'GET') {
     const charts = db.prepare('SELECT * FROM charts WHERE owner_id=?').all(user.id);
     const items = db.prepare(`SELECT ci.*, l.genres_json, l.content_rating
