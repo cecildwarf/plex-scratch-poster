@@ -348,3 +348,4 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 
 .badge-img{width:100%;height:100%;object-fit:cover;border-radius:12px}
 .ach-big-badge .badge-img{width:min(64vw,280px);height:auto;border-radius:18px}
+.ach-notable-thumb{position:absolute;right:4%;bottom:4%;width:30%;aspect-ratio:16/10;object-fit:cover;border:2px solid #d4af37;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.6);z-index:3}

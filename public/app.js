@@ -1056,12 +1056,9 @@ function badgeArt(a, big) {
 }
 
 function achievementArt(a) {
-  if (a.notable?.backdrop || a.notable?.logo)
-    return `<div class="sticker" style="background:radial-gradient(circle at 50% 30%,#3a2a5e,#14101f 75%)">
-      ${a.notable.backdrop?`<img class="bg-art" src="${esc(a.notable.backdrop)}" alt="" onerror="this.remove()">`:''}
-      ${a.notable.logo?`<img class="logo-art" src="${esc(a.notable.logo)}" alt="" onerror="this.remove()">`:''}
-      <div class="ach-big-badge">${badgeArt(a,true)}</div></div>`;
-  return `<div class="sticker ach-plain"><div class="ach-big-badge">${badgeArt(a,true)}</div></div>`;
+  const thumb = a.notable?.backdrop || a.notable?.logo;
+  return `<div class="sticker ach-plain"><div class="ach-big-badge">${badgeArt(a,true)}</div>
+    ${thumb?`<img class="ach-notable-thumb" src="${esc(thumb)}" alt="" onerror="this.remove()">`:''}</div>`;
 }
 function openAchievementDetail(a) {
   const modal = openModal(`
