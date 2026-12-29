@@ -150,7 +150,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=3" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=4" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -488,17 +488,23 @@ function renderBoard(keepScroll = false) {
   const chart = state.chart;
   const scrollY = window.scrollY;
   const tiles = [];
-  chart.items.forEach((item, i) => {
-    if (i === 40) {
-      tiles.push(`<div class="centre-block" aria-hidden="true">
-        <div class="cam">🎥</div><div class="best">BEST</div>
-        <div class="hundred">${chart.total}</div>
-        <div class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'}<br>ON THE SERVER</div>
-        <div class="pct">${chart.scratched} scratched · ${chart.progressPct}%</div>
-      </div>`);
+  const ceilings = [10, 25, 50, 75, 100];
+  let section = null;
+  [...chart.items].sort((a, b) => a.rank - b.rank).forEach(item => {
+    const ceiling = ceilings.find(c => item.rank <= c) || item.rank;
+    if (ceiling !== section) {
+      section = ceiling;
+      tiles.push(`<div class="section-divider" aria-hidden="true"><span>✦ TOP ${ceiling} ✦</span></div>`);
     }
     tiles.push(tileHtml(item, chart));
   });
+  const banner = `<div class="board-banner" aria-hidden="true">
+      <div class="cam">🎥</div>
+      <div class="banner-main"><span class="best">BEST</span>
+        <span class="hundred">${chart.total}</span>
+        <span class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'} ON THE SERVER</span></div>
+      <div class="pct">${chart.scratched} scratched · ${chart.progressPct}%</div>
+    </div>`;
   app.innerHTML = `
     <div class="board-head">
       <h1>${esc(chart.title)}</h1>
@@ -509,7 +515,7 @@ function renderBoard(keepScroll = false) {
       ${chart.scratched}/${chart.total} scratched (${chart.progressPct}%)
       ${chart.ready ? `· <b style="color:var(--gold)">${chart.ready} ready!</b>` : ''}</p>
     <div class="progress-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
-    <div class="board"><div class="tiles">${tiles.join('')}</div></div>
+    <div class="board">${banner}<div class="tiles">${tiles.join('')}</div></div>
     ${chart.mine ? `<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
       <button class="btn secondary small" id="vis-btn">${chart.visibility === 'users'
         ? '👁 Visible in gallery' : '🔒 Private'}</button>
@@ -691,39 +697,63 @@ function spinRoulette() {
   const pool = chart.items.filter(i => i.state === 'locked');
   if (!pool.length) { toast('Nothing left to spin.'); return; }
   const winner = pool[Math.floor(Math.random() * pool.length)];
+  const ordered = [...chart.items].sort((a, b) => a.rank - b.rank);
   const tileEls = new Map([...document.querySelectorAll('[data-tile]')]
     .map(el => [Number(el.dataset.tile), el]));
-  const steps = reducedMotion() ? 6 : 34 + Math.floor(Math.random() * 10);
-  let step = 0, delay = 55;
-  const tick = () => {
+  const finish = () => {
     document.querySelectorAll('.roulette-hit').forEach(el => el.classList.remove('roulette-hit'));
-    const isLast = step >= steps;
-    const item = isLast ? winner : pool[Math.floor(Math.random() * pool.length)];
-    const el = tileEls.get(item.id);
+    const el = tileEls.get(winner.id);
     if (el) {
-      el.classList.add(isLast ? 'roulette-winner' : 'roulette-hit');
+      el.classList.add('roulette-winner');
       el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
-    if (state.settings.haptics && navigator.vibrate) navigator.vibrate(12);
-    if (isLast) {
-      celebrate();
-      setTimeout(() => {
-        document.querySelectorAll('.roulette-winner').forEach(e => e.classList.remove('roulette-winner'));
-        const modal = openModal(`
-          ${winner.artwork?.poster ? `<img class="detail-poster" src="${esc(winner.artwork.poster)}" alt="" onerror="this.remove()">` : ''}
-          <h2>#${winner.rank} ${esc(winner.title)}</h2>
-          <p class="sub">${winner.year || ''}${winner.genres?.length ? ' · ' + esc(winner.genres.join(', ')) : ''}</p>
-          ${scoreLine(winner)}
-          ${winner.watchUrl ? `<a class="btn teal" href="${esc(winner.watchUrl)}" target="_blank" rel="noopener" style="text-decoration:none">▶ Watch Now on Plex</a>` : ''}
-          <div class="row"><button class="btn secondary" id="spin-again">Spin again</button>
-          <button class="btn secondary" id="spin-close">Close</button></div>`);
-        modal.querySelector('#spin-close').onclick = closeModal;
-        modal.querySelector('#spin-again').onclick = () => { closeModal(); spinRoulette(); };
-      }, reducedMotion() ? 150 : 650);
-      return;
+    if (state.settings.haptics && navigator.vibrate) navigator.vibrate([40, 60, 120]);
+    celebrate();
+    setTimeout(() => {
+      document.querySelectorAll('.roulette-winner').forEach(e => e.classList.remove('roulette-winner'));
+      const modal = openModal(`
+        ${winner.artwork?.poster ? `<img class="detail-poster" src="${esc(winner.artwork.poster)}" alt="" onerror="this.remove()">` : ''}
+        <h2>#${winner.rank} ${esc(winner.title)}</h2>
+        <p class="sub">${winner.year || ''}${winner.genres?.length ? ' \u00b7 ' + esc(winner.genres.join(', ')) : ''}</p>
+        ${scoreLine(winner)}
+        ${winner.watchUrl ? `<a class="btn teal" href="${esc(winner.watchUrl)}" target="_blank" rel="noopener" style="text-decoration:none">\u25b6 Watch Now on Plex</a>` : ''}
+        <div class="row"><button class="btn secondary" id="spin-again">Spin again</button>
+        <button class="btn secondary" id="spin-close">Close</button></div>`);
+      modal.querySelector('#spin-close').onclick = closeModal;
+      modal.querySelector('#spin-again').onclick = () => { closeModal(); spinRoulette(); };
+    }, reducedMotion() ? 150 : 650);
+  };
+  if (reducedMotion()) { finish(); return; }
+  // Sequential sweep from rank 1 to the winner. Early winner (<25):
+  // one full lap through every tile, then wrap and land on it.
+  const winnerIdx = ordered.findIndex(i => i.id === winner.id);
+  let sequence = ordered.slice(0, winnerIdx + 1);
+  if (sequence.length < 25 && ordered.length > sequence.length)
+    sequence = [...ordered, ...sequence];
+  // Pacing: weights grow cubically, normalised so intervals sum to
+  // 4300ms however many tiles the sweep crosses (worst case 124 tiles
+  // when winner is rank 24 of 100: first interval ~20ms, last ~79ms).
+  const TOTAL_MS = 4300;
+  const weights = sequence.map((_, i) => 1 + 3 * Math.pow(i / Math.max(1, sequence.length - 1), 3));
+  const unit = TOTAL_MS / weights.reduce((a, b) => a + b, 0);
+  let step = 0, lastScroll = 0;
+  const tick = () => {
+    document.querySelectorAll('.roulette-hit').forEach(el => el.classList.remove('roulette-hit'));
+    if (step >= sequence.length) { finish(); return; }
+    const item = sequence[step];
+    const el = tileEls.get(item.id);
+    if (el) {
+      el.classList.add('roulette-hit');
+      const r = el.getBoundingClientRect();
+      const now = performance.now();
+      if ((r.top < 110 || r.bottom > window.innerHeight - 70) && now - lastScroll > 280) {
+        lastScroll = now;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
     }
+    if (state.settings.haptics && navigator.vibrate && step % 6 === 0) navigator.vibrate(8);
+    const delay = weights[step] * unit;
     step++;
-    delay *= 1.13; // ease out: fast, then slower and slower
     setTimeout(tick, delay);
   };
   tick();
