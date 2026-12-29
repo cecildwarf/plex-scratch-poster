@@ -846,7 +846,7 @@ async function boot(afterLogin = false) {
   state.settings = { ...state.settings, ...saved, ...(state.me.user?.settings || {}) };
   if (!state.me.user) { navigate('login'); return; }
   $('#topnav').hidden = false;
-  if (state.me.needsSetup && afterLogin) { navigate('wizard'); return; }
+  if (state.me.needsSetup) { navigate('wizard'); return; }
   navigate('home');
 }
 window.navigate = navigate;
