@@ -12,7 +12,7 @@ const reducedMotion = () => state.settings.reducedMotion ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(path, { cache:'no-store',
     headers: { 'Content-Type': 'application/json' }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=36" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=37" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>

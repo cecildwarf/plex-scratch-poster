@@ -338,3 +338,5 @@ select.select{width:100%;min-height:50px;background:var(--panel);border:1px soli
 .ach-big-badge{position:absolute;right:6%;bottom:4%;z-index:2;
   font-size:clamp(40px,12vw,64px);filter:drop-shadow(0 4px 12px rgba(0,0,0,.7))}
 .ach-plain .ach-big-badge{position:static;font-size:clamp(72px,22vw,120px)}
+
+[hidden]{display:none!important}
