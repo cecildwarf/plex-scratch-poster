@@ -139,7 +139,7 @@ function viewLogin() {
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
       <div class="best">BEST</div><div class="hundred">100</div>
-      <div class="films">FILMS ON YOUR SERVER</div>
+      <div class="films">FILMS ON THE SERVER</div>
     </div>
     ${state.me?.demoMode ? '' : '<button class="btn" id="plex-btn">Log in with Plex</button>'}
     ${demoBtn}
@@ -481,7 +481,7 @@ function renderBoard(keepScroll = false) {
       tiles.push(`<div class="centre-block" aria-hidden="true">
         <div class="cam">🎥</div><div class="best">BEST</div>
         <div class="hundred">${chart.total}</div>
-        <div class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'}</div>
+        <div class="films">${chart.filters?.includeTv ? 'FILMS &amp; SHOWS' : 'MOVIES'}<br>ON THE SERVER</div>
         <div class="pct">${chart.scratched} scratched · ${chart.progressPct}%</div>
       </div>`);
     }
