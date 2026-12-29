@@ -135,14 +135,12 @@ function stickerHtml(item) {
 function viewLogin() {
   $('#topnav').hidden = true;
   const demoBtn = state.me?.demoAvailable
-    ? `<button class="btn teal" id="demo-btn">▶ Try the demo board</button>
-       <p class="sub">Demo data, no keys needed. Your real library appears after Plex login.</p>` : '';
+    ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON YOUR SERVER</div>
     </div>
-    <p class="sub">Watch them. Scratch them off. Reveal the sticker.</p>
     ${state.me?.demoMode ? '' : '<button class="btn" id="plex-btn">Log in with Plex</button>'}
     ${demoBtn}
     <div id="login-msg"></div>
@@ -163,8 +161,7 @@ async function plexLogin() {
     msg.innerHTML = '<p class="sub">Opening Plex sign-in…</p>';
     const { pinId, authUrl } = await api('/api/auth/pin', { method: 'POST' });
     window.open(authUrl, '_blank');
-    msg.innerHTML = `<p class="sub">Finish signing in on the Plex tab, then come back here.
-      Waiting…</p><div class="spinner"></div>`;
+    msg.innerHTML = '<p class="sub">Waiting for Plex sign-in…</p><div class="spinner"></div>';
     for (let i = 0; i < 120; i++) {
       await new Promise(r => setTimeout(r, 2000));
       const data = await api(`/api/auth/pin/${pinId}`);
@@ -182,12 +179,11 @@ async function plexLogin() {
 }
 
 /* ---------------- setup wizard (owner only, first login) ---------------- */
-function keyFieldHtml(provider, label, getUrl, hint) {
+function keyFieldHtml(provider, label, getUrl) {
   return `<div class="card" style="text-align:left;margin:12px 0">
     <h3 style="margin:0 0 4px">${label}</h3>
-    <p class="sub" style="margin-bottom:10px">${hint}</p>
     <p><a href="${getUrl}" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700">
-      Get a free key ↗</a> <span class="sub">(free, no card — an upgrade/payment screen means the wrong menu, back out)</span></p>
+      Get a free key ↗</a></p>
     <input type="text" id="${provider}-key" placeholder="Paste ${label} key" autocomplete="off"
       autocapitalize="none" spellcheck="false" aria-label="${label} key">
     <div class="row" style="display:flex;gap:10px;margin-top:10px">
@@ -202,18 +198,12 @@ async function viewWizard() {
   try { status = await api('/api/setup/status'); }
   catch (e) { return errorView(e, viewWizard); }
   app.innerHTML = `<div style="max-width:620px;margin:0 auto">
-    <h1>🎬 One-time setup</h1>
-    <p class="sub">You're the owner of this Scratch Poster${status.serverName ? `, connected to <b>${esc(status.serverName)}</b>` : ''}.
-    Two free keys unlock the iconic clearart/logo stickers. Keys are stored encrypted on your
-    server, never shown again, and nobody else ever sees this screen.</p>
-    ${keyFieldHtml('fanart', 'Fanart.tv', 'https://fanart.tv/get-an-api-key/',
-      'Transparent clearart + logos — the sticker art itself.')}
-    ${keyFieldHtml('tmdb', 'TMDB', 'https://www.themoviedb.org/settings/api',
-      'Logos + textless backdrops. Choose “personal use” when asked.')}
-    <button class="btn" id="wizard-save" style="width:100%">Save keys &amp; start scratching</button>
-    <button class="btn secondary" id="wizard-skip" style="width:100%;margin-top:10px">
-      Skip — poster stickers only</button>
-    <p class="sub" style="text-align:center;margin-top:10px">You can add or change keys any time in Settings.</p>
+    <h1>One-time setup</h1>
+    ${status.serverName ? `<p class="sub">Server: <b>${esc(status.serverName)}</b></p>` : ''}
+    ${keyFieldHtml('fanart', 'Fanart.tv', 'https://fanart.tv/get-an-api-key/')}
+    ${keyFieldHtml('tmdb', 'TMDB', 'https://www.themoviedb.org/settings/api')}
+    <button class="btn" id="wizard-save" style="width:100%">Save keys</button>
+    <button class="btn secondary" id="wizard-skip" style="width:100%;margin-top:10px">Skip</button>
     <div id="wizard-msg"></div>
   </div>`;
   for (const provider of ['fanart', 'tmdb']) {
@@ -241,14 +231,14 @@ async function viewWizard() {
       const r = await api('/api/setup/keys', { method: 'POST', body: { fanartKey, tmdbKey } });
       const failed = Object.entries(r.results).filter(([, v]) => !v.ok);
       if (failed.length) {
-        toast('One key was rejected — check Settings to retry it.');
-      } else toast('Keys saved. Sticker art unlocked! ✦');
+        toast('One key was rejected.');
+      } else toast('Keys saved ✦');
       navigate('home');
     } catch (e) { errorView(e, viewWizard); }
   };
   $('#wizard-skip').onclick = async () => {
     try { await api('/api/setup/skip', { method: 'POST' }); } catch { /* non-fatal */ }
-    toast('Poster stickers it is. Add keys later in Settings.');
+    toast('Skipped.');
     navigate('home');
   };
 }
@@ -311,17 +301,16 @@ async function viewHome() {
   const readyTotal = data.charts.reduce((n, c) => n + c.ready, 0);
   app.innerHTML = `<h1>My Charts</h1>
     <p class="sub">${state.me.libraryCount} films &amp; shows on the server
-    ${readyTotal ? `· <b style="color:var(--gold)">${readyTotal} tile${readyTotal === 1 ? '' : 's'} glowing gold, ready to scratch!</b>` : ''}</p>
+    ${readyTotal ? `· <b style="color:var(--gold)">${readyTotal} ready to scratch</b>` : ''}</p>
     ${data.charts.length ? listToolbarHtml('home') + '<div class="chart-grid" id="home-grid"></div>'
       : `<div class="empty"><span class="big">🎞️</span>
-         <p>No chart yet. Pick your categories and we'll build your Top 100
-         from what's actually on the server.</p>
+         <p>No charts yet.</p>
          <button class="btn" onclick="navigate('create')">Create my Top 100</button></div>`}`;
   if (data.charts.length) {
     wireListToolbar('home', data.charts, list => {
       const grid = $('#home-grid');
       grid.innerHTML = list.length ? list.map(c => chartCardHtml(c)).join('')
-        : '<div class="empty">No charts match that search.</div>';
+        : '<div class="empty">No matches.</div>';
       wireChartCards(grid);
     });
   }
@@ -332,16 +321,14 @@ async function viewGallery() {
   let data;
   try { data = await api('/api/gallery'); } catch (e) { return errorView(e, viewGallery); }
   app.innerHTML = `<h1>Gallery</h1>
-    <p class="sub">Admire everyone's progress — view only, no scratching other people's foil.</p>
     ${data.charts.length ? listToolbarHtml('gal') + '<div class="chart-grid" id="gal-grid"></div>'
       : `<div class="empty"><span class="big">🏆</span>
-         <p>Nobody else has a public chart yet. When family members log in and
-         make one, it'll show up here.</p></div>`}`;
+         <p>No other charts yet.</p></div>`}`;
   if (data.charts.length) {
     wireListToolbar('gal', data.charts, list => {
       const grid = $('#gal-grid');
       grid.innerHTML = list.length ? list.map(c => chartCardHtml(c, { showOwner: true })).join('')
-        : '<div class="empty">No charts match that search.</div>';
+        : '<div class="empty">No matches.</div>';
       wireChartCards(grid);
     });
   }
@@ -360,16 +347,14 @@ async function viewCreate() {
   const toggles = { includeSeen: false, includeTv: false };
 
   app.innerHTML = `<h1>New Top 100</h1>
-    <p class="sub">Ranked by IMDb + Rotten Tomatoes, boosted when server users
-    gave a film 4+ stars. Only what's on the server counts.</p>
     <div class="field"><label for="chart-title">Chart name</label>
       <input type="text" id="chart-title" placeholder="My Top 100" maxlength="60"></div>
-    <fieldset class="field"><legend>Genres — tap to include, tap again to exclude</legend>
+    <fieldset class="field"><legend>Genres</legend>
       <div class="chips" id="genre-chips">
         ${state.genres.map(g => `<button class="chip ${genreState.get(g.name) === 'exc' ? 'exc' : ''}"
           data-genre="${esc(g.name)}">${esc(g.name)} · ${g.count}</button>`).join('')}
       </div></fieldset>
-    <fieldset class="field"><legend>Decades (none selected = all)</legend>
+    <fieldset class="field"><legend>Decades</legend>
       <div class="chips" id="decade-chips">
         ${decades.map(d => `<button class="chip" data-decade="${d}">${d}s</button>`).join('')}
       </div></fieldset>
@@ -379,11 +364,9 @@ async function viewCreate() {
         <option value="PG">PG</option><option value="PG-13">PG-13</option>
         <option value="R">R</option>
       </select></div>
-    <div class="toggle-row"><div><div class="t-title">Include films I've already seen</div>
-      <div class="t-sub">Off = only new-to-you films. Included seen films still need a rewatch to scratch.</div></div>
+    <div class="toggle-row"><div><div class="t-title">Include films I've already seen</div></div>
       <button class="switch" id="tg-seen" role="switch" aria-checked="false" aria-label="Include seen"></button></div>
-    <div class="toggle-row"><div><div class="t-title">Include TV series</div>
-      <div class="t-sub">Watching all of Season 1 counts as completing the tile.</div></div>
+    <div class="toggle-row"><div><div class="t-title">Include TV series</div></div>
       <button class="switch" id="tg-tv" role="switch" aria-checked="false" aria-label="Include TV"></button></div>
     <p class="preview-count" id="preview">Counting…</p>
     <button class="btn" id="create-btn" style="width:100%">Generate my chart ✦</button>
@@ -403,8 +386,8 @@ async function viewCreate() {
       try {
         const r = await api('/api/charts/preview', { method: 'POST', body: { filters: filters() } });
         $('#preview').textContent = r.eligible
-          ? `${r.eligible} eligible — your chart will have ${r.chartSize} tiles.`
-          : 'Nothing matches those filters. Loosen a category or two.';
+          ? `${r.eligible} eligible · ${r.chartSize} tiles`
+          : 'Nothing matches.';
         $('#create-btn').disabled = !r.eligible;
       } catch { $('#preview').textContent = ''; }
     }, 250);
@@ -446,7 +429,7 @@ async function viewCreate() {
       const r = await api('/api/charts', { method: 'POST', body: {
         title, filters: chosen,
       } });
-      toast('Your poster is ready. Go watch something! 🍿');
+      toast('Chart ready ✦');
       navigate('board', r.chart.id);
     } catch (e) { errorView(e, viewCreate); }
   };
@@ -510,9 +493,8 @@ function renderBoard(keepScroll = false) {
       ${chart.mine ? `<button class="btn teal small" id="roulette-btn">🎡 Roulette</button>
         <button class="btn secondary small" id="refresh-btn">↻ Check watches</button>` : ''}
     </div>
-    <p class="sub">${chart.mine ? 'Gold-glowing tiles are ready — tap and scratch!'
-      : `${esc(chart.owner?.username || 'Someone')}'s board · view only`}
-      · ${chart.scratched}/${chart.total} scratched (${chart.progressPct}%)
+    <p class="sub">${chart.mine ? '' : `${esc(chart.owner?.username || 'Someone')} · `}
+      ${chart.scratched}/${chart.total} scratched (${chart.progressPct}%)
       ${chart.ready ? `· <b style="color:var(--gold)">${chart.ready} ready!</b>` : ''}</p>
     <div class="progress-track"><div class="progress-fill" style="width:${chart.progressPct}%"></div></div>
     <div class="board"><div class="tiles">${tiles.join('')}</div></div>
@@ -540,8 +522,7 @@ function renderBoard(keepScroll = false) {
       state.chart = (await api(`/api/charts/${chart.id}/refresh`, { method: 'POST' })).chart;
       renderBoard(true);
       const gained = state.chart.ready - before;
-      toast(gained > 0 ? `✦ ${gained} new tile${gained === 1 ? '' : 's'} glowing gold!`
-        : 'All caught up. Watch something, then check again.');
+      toast(gained > 0 ? `✦ ${gained} ready to scratch` : 'All caught up.');
     } catch (e) { toast(e.message); renderBoard(true); }
   };
   const visBtn = $('#vis-btn');
@@ -554,7 +535,7 @@ function renderBoard(keepScroll = false) {
   const delBtn = $('#delete-btn');
   if (delBtn) delBtn.onclick = () => confirmModal(
     `Delete “${chart.title}”?`,
-    'The chart and its scratch progress go away. Nothing on Plex is touched.',
+    'Scratch progress will be deleted.',
     'Delete chart', async () => {
       await api(`/api/charts/${chart.id}`, { method: 'DELETE' });
       toast('Chart deleted.');
@@ -581,7 +562,7 @@ function confirmModal(title, body, actionLabel, onConfirm) {
 }
 
 function scoreLine(item) {
-  if (!item.score) return '<p class="score-line">No IMDb / Rotten Tomatoes score on Plex for this one.</p>';
+  if (!item.score) return '<p class="score-line">No score on Plex.</p>';
   const boost = item.score.boost > 0
     ? ` · <b>+${item.score.boost.toFixed(2)}</b> server-user boost` : '';
   return `<p class="score-line">Chart score <b>${item.score.total.toFixed(2)}</b>${boost}</p>`;
@@ -594,16 +575,11 @@ function openDetail(item) {
     <p class="sub">${item.year || ''}${item.contentRating ? ' · ' + esc(item.contentRating) : ''}
       ${item.genres?.length ? ' · ' + esc(item.genres.join(', ')) : ''}</p>
     ${item.state === 'scratched'
-      ? `<div class="scratch-stage" style="width:min(64vw,260px)">${stickerHtml(item)}</div>
-         <p class="sub">Scratched! ✦</p>`
+      ? `<div class="scratch-stage" style="width:min(64vw,260px)">${stickerHtml(item)}</div>`
       : poster ? `<img class="detail-poster" src="${esc(poster)}" alt="" onerror="this.remove()">` : ''}
     ${scoreLine(item)}
     ${item.type === 'show' && item.progressLabel
       ? `<p class="score-line">Season 1 progress: <b>${esc(item.progressLabel)}</b></p>` : ''}
-    ${item.state === 'locked' && chart.mine
-      ? `<p class="sub">${item.type === 'show'
-          ? 'Watch all of Season 1 on Plex and this tile turns gold.'
-          : 'Watch it on Plex and this tile turns gold, ready to scratch.'}</p>` : ''}
     ${item.watchUrl ? `<a class="btn teal" href="${esc(item.watchUrl)}" target="_blank" rel="noopener"
         style="text-decoration:none">▶ Watch Now on Plex</a>` : ''}
     ${state.me.user.isDemo && chart.mine && item.state !== 'scratched'
@@ -618,7 +594,7 @@ function openDetail(item) {
         { method: 'POST' })).chart;
       closeModal(); renderBoard(true);
       const updated = state.chart.items.find(i => i.id === item.id);
-      if (updated.state === 'ready') toast('✦ Gold! Tap the tile and scratch it off.');
+      if (updated.state === 'ready') toast('✦ Ready to scratch');
     } catch (e) { toast(e.message); }
   };
 }
@@ -628,7 +604,6 @@ function openScratch(item) {
   const chart = state.chart;
   const modal = openModal(`
     <h2>✦ #${item.rank} ${esc(item.title)}</h2>
-    <p class="sub">You watched it — now scratch the foil off with your finger!</p>
     <div class="scratch-stage">${stickerHtml(item)}<canvas id="scratch-canvas"></canvas></div>
     <p class="sub" id="scratch-pct">0% scratched</p>
     <button class="btn secondary" id="scratch-reveal">Reveal it for me</button>
@@ -698,7 +673,7 @@ function openScratch(item) {
 function spinRoulette() {
   const chart = state.chart;
   const pool = chart.items.filter(i => i.state === 'locked');
-  if (!pool.length) { toast('Nothing left to spin for — everything is ready or scratched!'); return; }
+  if (!pool.length) { toast('Nothing left to spin.'); return; }
   const winner = pool[Math.floor(Math.random() * pool.length)];
   const tileEls = new Map([...document.querySelectorAll('[data-tile]')]
     .map(el => [Number(el.dataset.tile), el]));
@@ -719,7 +694,6 @@ function spinRoulette() {
       setTimeout(() => {
         document.querySelectorAll('.roulette-winner').forEach(e => e.classList.remove('roulette-winner'));
         const modal = openModal(`
-          <h2>🎡 The wheel has spoken</h2>
           ${winner.artwork?.poster ? `<img class="detail-poster" src="${esc(winner.artwork.poster)}" alt="" onerror="this.remove()">` : ''}
           <h2>#${winner.rank} ${esc(winner.title)}</h2>
           <p class="sub">${winner.year || ''}${winner.genres?.length ? ' · ' + esc(winner.genres.join(', ')) : ''}</p>
@@ -740,9 +714,8 @@ function spinRoulette() {
 }
 
 /* ---------------- settings ---------------- */
-function toggleRow(id, title, sub, checked) {
-  return `<div class="toggle-row"><div><div class="t-title">${title}</div>
-    <div class="t-sub">${sub}</div></div>
+function toggleRow(id, title, checked) {
+  return `<div class="toggle-row"><div><div class="t-title">${title}</div></div>
     <button class="switch" id="${id}" role="switch" aria-checked="${checked}" aria-label="${title}"></button></div>`;
 }
 async function viewSettings() {
@@ -756,8 +729,8 @@ async function viewSettings() {
         <div class="card" style="margin:10px 0;text-align:left">
           <h3 style="margin:0 0 4px">${label}</h3>
           <p class="sub">${info.set
-            ? `Key saved: <b>${esc(info.masked)}</b>${info.source === 'env' ? ' (from environment override)' : ''}`
-            : 'No key yet — poster stickers only for this source.'}
+            ? `Key saved: <b>${esc(info.masked)}</b>${info.source === 'env' ? ' (environment)' : ''}`
+            : 'No key saved.'}
             <a href="${getUrl}" target="_blank" rel="noopener" style="color:var(--gold)">Get a free key ↗</a></p>
           <input type="text" id="set-${provider}-key" placeholder="Paste new ${label} key to replace"
             autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="${label} key">
@@ -773,19 +746,19 @@ async function viewSettings() {
           ${esc(st.effectiveUrl || 'not discovered yet')}</p>
         ${keyRow('fanart', 'Fanart.tv', st.fanart, 'https://fanart.tv/get-an-api-key/')}
         ${keyRow('tmdb', 'TMDB', st.tmdb, 'https://www.themoviedb.org/settings/api')}
-        <div class="field"><label for="server-url">Plex server URL override (optional, LAN)</label>
+        <div class="field"><label for="server-url">Plex server URL override</label>
           <input type="text" id="server-url" placeholder="${esc(st.discoveredUrl || 'http://192.168.1.10:32400')}"
             value="${esc(st.urlOverride || '')}" autocapitalize="none" spellcheck="false">
           <button class="btn secondary small" id="server-url-save" style="margin-top:10px">Save URL</button>
-          <p class="sub">Leave blank to use the address discovered from Plex.</p></div>`;
+          </div>`;
     } catch { adminHtml = ''; }
   }
   app.innerHTML = `<div style="max-width:640px;margin:0 auto">
     <h1>Settings</h1>
     <p class="sub">Signed in as <b>${esc(user.username)}</b>${user.isAdmin ? ' · owner' : ''}${user.isDemo ? ' · demo' : ''}</p>
-    ${toggleRow('set-sound', 'Celebration sound', 'Little fanfare when a sticker is revealed.', s.sound)}
-    ${toggleRow('set-haptics', 'Haptics', 'Vibrate on scratch, roulette and reveals.', s.haptics)}
-    ${toggleRow('set-motion', 'Reduced motion', 'Calmer roulette, no confetti.', s.reducedMotion)}
+    ${toggleRow('set-sound', 'Celebration sound', s.sound)}
+    ${toggleRow('set-haptics', 'Haptics', s.haptics)}
+    ${toggleRow('set-motion', 'Reduced motion', s.reducedMotion)}
     <div class="field"><label for="set-vis">New charts are</label>
       <select class="select" id="set-vis">
         <option value="users" ${s.defaultVisibility === 'users' ? 'selected' : ''}>Visible in gallery</option>
@@ -793,11 +766,8 @@ async function viewSettings() {
       </select></div>
     ${user.isDemo ? '' : '<button class="btn secondary" id="sync-btn" style="width:100%">↻ Sync library &amp; my watches now</button><div id="sync-msg"></div>'}
     ${adminHtml}
-    <h2>About</h2>
-    <p class="sub">Scratch Poster v1 · Top 100 from your own Plex server.
-    This product uses the TMDB API but is not endorsed or certified by TMDB.
-    Artwork also from fanart.tv. All free-tier — nothing bills, ever.</p>
     <button class="btn danger" id="logout-btn" style="width:100%">Sign out</button>
+    <p class="sub" style="font-size:11px;text-align:center;margin-top:18px">This product uses the TMDB API but is not endorsed or certified by TMDB. Artwork from fanart.tv.</p>
   </div>`;
 
   const saveSettings = async () => {
@@ -817,7 +787,7 @@ async function viewSettings() {
     syncBtn.disabled = true; syncBtn.textContent = 'Syncing…';
     try {
       const r = await api('/api/sync', { method: 'POST' });
-      $('#sync-msg').innerHTML = `<div class="success-box">Synced — ${r.libraryCount} items in the library.</div>`;
+      $('#sync-msg').innerHTML = `<div class="success-box">Synced · ${r.libraryCount} items</div>`;
       state.me.libraryCount = r.libraryCount;
     } catch (e) {
       $('#sync-msg').innerHTML = `<div class="error-box">${esc(e.message)}</div>`;
@@ -841,7 +811,7 @@ async function viewSettings() {
     const remove = $(`#set-${provider}-remove`);
     if (remove) remove.onclick = () => confirmModal(
       `Remove the ${provider === 'fanart' ? 'Fanart.tv' : 'TMDB'} key?`,
-      'Stickers already resolved stay. New tiles fall back to poster art until a key is added again.',
+      'New tiles will use poster art.',
       'Remove key', async () => {
         await api(`/api/setup/keys/${provider}`, { method: 'DELETE' });
         toast('Key removed.');
@@ -868,8 +838,7 @@ async function boot(afterLogin = false) {
   try {
     state.me = await api('/api/me');
   } catch {
-    app.innerHTML = '<div class="error-box">Could not reach the Scratch Poster server. ' +
-      'Check it is running, then reload.</div>';
+    app.innerHTML = '<div class="error-box">Server unreachable. Reload to try again.</div>';
     return;
   }
   $('#demo-badge').hidden = !(state.me.demoMode || state.me.user?.isDemo);
