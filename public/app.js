@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=33" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=34" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -712,7 +712,7 @@ function openScratch(item) {
     <p class="sub" id="scratch-pct">0% scratched</p>
     <div class="trivia" id="scratch-trivia" hidden></div>
     <button class="btn secondary" id="scratch-reveal">Reveal it for me</button>
-    <button class="btn secondary" id="scratch-close">Later</button>`);
+    <button class="btn secondary" id="scratch-close">Close</button>`);
   modal.querySelector('#scratch-close').onclick = closeModal;
 
   const canvas = modal.querySelector('#scratch-canvas');
