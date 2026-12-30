@@ -407,6 +407,21 @@ const MILLENNIUM = [['millennium-apart','Millennium Apart',
   const [id,name,desc,icon,check]=MILLENNIUM[idx];
   if(pos>=0)A[pos]={id,name,desc,icon,check};});
 
+
+/* ---- silent era ---- */
+const SILENT_TITLES=/steamboat bill|the general|city lights|modern times|the kid|the gold rush|sherlock jr|the cameraman|the navigator|seven chances|the circus|sunrise|metropolis|nosferatu|the phantom of the opera|the hunchback of notre dame|wings|the big parade|the wind|show people|the artist/i;
+const SILENT=[['silent-era','Silent Era','Watch a silent film','🎩',s=>{
+  const all=(s.library||[]).filter(l=>l.type!=='show'&&(SILENT_TITLES.test(l.title||'')||(l.year&&l.year<=1929)));
+  const done=all.filter(l=>l.watched);
+  return {progress:done.length?1:0,target:1,
+    list:all.map(l=>({title:l.title,year:l.year||null,watched:!!l.watched}))
+      .sort((a,b)=>(a.watched-b.watched)||(a.year||9999)-(b.year||9999)),
+    notable:done.length?{guid:done[0].guid,title:done[0].title}:null};}]];
+['long-title'].forEach((oldId,idx)=>{
+  const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=SILENT[idx];
+  if(pos>=0)A[pos]={id,name,desc,icon,check};});
+
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
 module.exports = { ACHIEVEMENTS: A, buildStats };
