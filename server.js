@@ -796,7 +796,7 @@ async function handleApi(req, res, url) {
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
       .map(r=>({guid:r.guid,title:r.title,type:r.type,year:r.year,
-        watched:r.vc>0 && r.lv>=(user.created_at||0),viewCount:r.lv>=(user.created_at||0)?r.vc:0,addedAt:r.added_at,lastViewedAt:r.lv,
+        watched:r.vc>0 && r.lv>=(user.created_at||0),viewCount:r.lv>=(user.created_at||0)?r.vc:0,addedAt:r.added_at,lastViewedAt:r.lv>=(user.created_at||0)?r.lv:0,
         genres:JSON.parse(r.genres_json||'[]'),contentRating:r.content_rating,directors:JSON.parse(r.directors_json||'[]'),
         cast:JSON.parse(r.cast_json||'[]'),durationMin:r.duration_min}));
     const stats = buildStats({ charts, items, spins, library, birthday: JSON.parse(user.settings_json||'{}').birthday || null });

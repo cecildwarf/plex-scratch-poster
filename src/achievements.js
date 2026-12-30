@@ -336,7 +336,7 @@ const LIBRARY_ACH = [
      list:first?[{title:`${first.title} — first on the server`,year:null,watched:!!first.watched}]:null,
      notable:first&&first.watched?{guid:first.guid,title:first.title}:null};}],
  ['fresh-arrival','Fresh Arrival','Watch a film within a week of it being added','🔥',s=>{
-   const hit=(s.library||[]).find(l=>l.type!=='show'&&l.addedAt>0&&l.lastViewedAt>=l.addedAt&&l.lastViewedAt-l.addedAt<=7*86400);
+   const hit=(s.library||[]).find(l=>l.watched&&l.type!=='show'&&l.addedAt>0&&l.lastViewedAt>=l.addedAt&&l.lastViewedAt-l.addedAt<=7*86400);
    return cnt(hit?1:0,1,hit?{guid:hit.guid,title:hit.title}:null);}],
 ];
 ['day-3','day-5'].forEach((oldId,idx)=>{
