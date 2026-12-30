@@ -777,10 +777,10 @@ async function handleApi(req, res, url) {
         boost: JSON.parse(r.score_json||'null')?.boost || 0 }));
     const spins = db.prepare(`SELECT COUNT(*) n FROM spin_history sh
       JOIN charts c ON c.id=sh.chart_id WHERE c.owner_id=?`).get(user.id).n;
-    const library = db.prepare(`SELECT l.guid,l.title,l.added_at,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
+    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.added_at,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
-      .map(r=>({guid:r.guid,title:r.title,watched:r.vc>0,addedAt:r.added_at,lastViewedAt:r.lv}));
+      .map(r=>({guid:r.guid,title:r.title,type:r.type,watched:r.vc>0,addedAt:r.added_at,lastViewedAt:r.lv}));
     const stats = buildStats({ charts, items, spins, library });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));

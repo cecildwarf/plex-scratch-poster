@@ -322,13 +322,13 @@ const CHAINS = [
 /* ---- library history ---- */
 const LIBRARY_ACH = [
  ['first-addition','First Addition','Watch the first film ever added to the server','🏺',s=>{
-   const films=(s.library||[]).filter(l=>l.addedAt>0).sort((a,b)=>a.addedAt-b.addedAt);
+   const films=(s.library||[]).filter(l=>l.addedAt>0&&l.type!=='show').sort((a,b)=>a.addedAt-b.addedAt);
    const first=films[0];
    return {progress:first&&first.watched?1:0,target:1,
      list:first?[{title:`${first.title} — first on the server`,year:null,watched:!!first.watched}]:null,
      notable:first&&first.watched?{guid:first.guid,title:first.title}:null};}],
  ['fresh-arrival','Fresh Arrival','Watch a film within a week of it being added','🔥',s=>{
-   const hit=(s.library||[]).find(l=>l.addedAt>0&&l.lastViewedAt>=l.addedAt&&l.lastViewedAt-l.addedAt<=7*86400);
+   const hit=(s.library||[]).find(l=>l.type!=='show'&&l.addedAt>0&&l.lastViewedAt>=l.addedAt&&l.lastViewedAt-l.addedAt<=7*86400);
    return cnt(hit?1:0,1,hit?{guid:hit.guid,title:hit.title}:null);}],
 ];
 ['day-3','day-5'].forEach((oldId,idx)=>{
