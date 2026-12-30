@@ -513,4 +513,83 @@ const PICKS2=[
 
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
-module.exports = { ACHIEVEMENTS: A, buildStats };
+
+/* ---- achievability verification against current library ---- */
+function possibleCheck(id,s){
+  const lib=(s.library||[]).filter(l=>l.type!=='show');
+  const shows=(s.library||[]).filter(l=>l.type==='show');
+  const has=re=>lib.some(l=>re.test(l.title||''));
+  const genre=g=>lib.some(l=>(l.genres||[]).includes(g));
+  const years=lib.map(l=>l.year).filter(Boolean);
+  const no=why=>({possible:false,why});
+  const yes={possible:true,why:null};
+  const need=(cond,why)=>cond?yes:no(why);
+  const titleNeed=(re,name)=>need(has(re),`${name} is not on the server`);
+  if(id.startsWith('decade-')){const d=+id.slice(7);return need(years.some(y=>y>=d&&y<d+10),`No ${d}s film on the server`);}
+  if(id.startsWith('genre-')){const g={action:'Action',comedy:'Comedy',drama:'Drama',family:'Family',animation:'Animation',adventure:'Adventure','science-fiction':'Science Fiction',fantasy:'Fantasy',romance:'Romance',mystery:'Mystery',thriller:'Thriller'}[id.slice(6)];
+    return need(genre(g),`No ${g} film on the server`);}
+  if(id.startsWith('rating-')){const r=id.slice(7).toUpperCase().replace('PG-13','PG-13');
+    return need(lib.some(l=>(l.contentRating||'').toUpperCase()===r),`No ${r} film on the server`);}
+  switch(id){
+    case 'nightmare-halfway':return titleNeed(/nightmare before christmas/i,'The Nightmare Before Christmas');
+    case 'groundhog-day':return titleNeed(/^groundhog day$/i,'Groundhog Day');
+    case 'may-fourth':return titleNeed(/star wars/i,'A Star Wars film');
+    case 'pi-day':return titleNeed(/life of pi/i,'Life of Pi');
+    case 'independence-day':return titleNeed(/^independence day$/i,'Independence Day');
+    case 'future-day':return titleNeed(/back to the future/i,'Back to the Future');
+    case 'leap-day':return titleNeed(/^leap year$|^leap!$/i,'Leap Year or Leap!');
+    case 'halloween-night': case 'spooky-season': case 'friday-13th':
+      return need(genre('Mystery')||genre('Thriller'),'No mystery or thriller on the server');
+    case 'christmas-july': case 'christmas-eve':return titleNeed(/christmas/i,'A Christmas film');
+    case 'valentine':return need(genre('Romance'),'No romance on the server');
+    case 'april-fools':return need(genre('Comedy'),'No comedy on the server');
+    case 'pirate-day':return titleNeed(/pirate|treasure island/i,'A pirate film');
+    case 'dinosaurs':return titleNeed(/jurassic|dinosaur|land before time|good dinosaur|prehistoric/i,'A dinosaur film');
+    case 'dragons':return titleNeed(/dragon/i,'A dragon film');
+    case 'space-cadet':return titleNeed(/space|star/i,'A space film');
+    case 'royal-court':return titleNeed(/king|queen|prince|princess|royal|crown/i,'A royal film');
+    case 'space-race':return need(has(/^october sky$/i)&&has(/^apollo 13$/i)&&has(/^the martian$/i),
+      'Missing '+[!has(/^october sky$/i)&&'October Sky',!has(/^apollo 13$/i)&&'Apollo 13',!has(/^the martian$/i)&&'The Martian'].filter(Boolean).join(', '));
+    case 'live-a-life':return need(has(/^10 things i hate about you$/i)&&has(/^father of the bride$/i)&&has(/^cheaper by the dozen$/i),
+      'Missing '+[!has(/^10 things i hate about you$/i)&&'10 Things I Hate About You',!has(/^father of the bride$/i)&&'Father of the Bride',!has(/^cheaper by the dozen$/i)&&'Cheaper by the Dozen'].filter(Boolean).join(', '));
+    case 'pirates-life':return need(has(/^treasure island$/i)&&has(/pirates of the caribbean/i)&&has(/^swiss family robinson$/i),
+      'Missing '+[!has(/^treasure island$/i)&&'Treasure Island',!has(/pirates of the caribbean/i)&&'Pirates of the Caribbean',!has(/^swiss family robinson$/i)&&'Swiss Family Robinson'].filter(Boolean).join(', '));
+    case 'wizards-path':return need(has(/^the sword in the stone$/i)&&has(/harry potter and the (sorcerer|philosopher)/i)&&has(/^the sorcerer'?s apprentice$/i),
+      'Missing '+[!has(/^the sword in the stone$/i)&&'The Sword in the Stone',!has(/harry potter and the (sorcerer|philosopher)/i)&&"Harry Potter and the Sorcerer's Stone",!has(/^the sorcerer'?s apprentice$/i)&&"The Sorcerer's Apprentice"].filter(Boolean).join(', '));
+    case 'colour-wheel':{const cols=['red','orange','yellow','green','blue','purple','pink','black','white','gold','silver','brown','grey','gray'];
+      const got=assignUnique(cols,lib,(c,f)=>new RegExp('\\b'+c+'\\b','i').test(f.title||''));
+      return need(got.size>=6,`Only ${got.size} title colours on the server`);}
+    case 'around-world':{const got=assignUnique(CONTINENTS,lib,(c,f)=>c[1].test(f.title||''));
+      return need(got.size>=5,`Only ${got.size} continents covered by known titles`);}
+    case 'true-story':{const n=new Set(lib.filter(l=>TRUE_STORY.test(l.title||'')).map(l=>l.title.toLowerCase())).size;
+      return need(n>=5,`Only ${n} known true-story films on the server`);}
+    case 'triple-threat':{const people=new Map();
+      for(const f of lib){for(const d of f.directors||[]){if(!people.has(d))people.set(d,{});people.get(d).d=f;}
+        const an=(f.genres||[]).includes('Animation');
+        for(const c of f.cast||[]){if(!people.has(c))people.set(c,{});people.get(c)[an?'v':'a']=f;}}
+      return need([...people.values()].some(p=>p.d&&p.a&&p.v&&new Set([p.d.guid,p.a.guid,p.v.guid]).size===3),
+        'Nobody on the server has directed, acted, and voiced three different films');}
+    case 'millennium-apart':{const ys=lib.map(f=>{const h=SETTING_YEARS.find(([re])=>re.test(f.title||''));return h?h[1]:null;}).filter(y=>y!=null);
+      return need(ys.length&&Math.max(...ys)-Math.min(...ys)>=1000,'No two known setting years 1,000+ apart');}
+    case 'silent-era':return need(lib.some(l=>SILENT_TITLES.test(l.title||'')||(l.year&&l.year<=1929)),'No silent film on the server');
+    case 'century-apart':return need(years.length&&Math.max(...years)-Math.min(...years)>=100,'No two films 100+ years apart');
+    case 'pre-1950':return need(years.some(y=>y<1950),'No pre-1950 film on the server');
+    case 'pre-1940':return need(years.some(y=>y<1940),'No pre-1940 film on the server');
+    case 'palindrome':return need(years.some(y=>String(y)===String(y).split('').reverse().join('')),'No palindrome-year film on the server');
+    case 'time-twins':return need(new Set(years).size<years.length,'No two films from the same year');
+    case 'remake':{const seen=new Map();let ok=false;
+      for(const l of lib){const t=(l.title||'').toLowerCase();if(seen.has(t)&&seen.get(t)!==l.year)ok=true;seen.set(t,l.year);}
+      return need(ok,'No same-title pair from different years');}
+    case 'sequel-season':return titleNeed(/\b(2|3|4|ii|iii|iv|part)\b/i,'A sequel');
+    case 'alphabet-soup':return need(new Set(lib.map(l=>(l.title||'').replace(/^the /i,'')[0]?.toUpperCase()).filter(Boolean)).size>=15,'Fewer than 15 starting letters');
+    case 'tv-1': case 'tv-chart':return need(shows.length>0,'No TV shows on the server');
+    case 'birthday-watch':{if(!s.birthday)return no('Birthday not set in Settings');
+      return need(years.includes(+s.birthday.slice(0,4)),`No film from ${s.birthday.slice(0,4)} on the server`);}
+    case 'half-birthday':return need(!!s.birthday,'Birthday not set in Settings');
+    case 'first-addition': case 'oldest-server': case 'fresh-arrival': case 'rewatch-5':
+      return need(lib.length>0,'No films on the server');
+    default:return yes;
+  }
+}
+
+module.exports = { ACHIEVEMENTS: A, buildStats, possibleCheck };

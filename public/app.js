@@ -913,6 +913,7 @@ async function viewSettings() {
         <option value="private" ${s.defaultVisibility === 'private' ? 'selected' : ''}>Private</option>
       </select></div>
     ${user.isDemo ? '' : '<button class="btn secondary" id="sync-btn" style="width:100%">↻ Sync library &amp; my watches now</button><div id="sync-msg"></div>'}
+    <button class="btn secondary" id="verify-btn" style="width:100%">Verify achievements</button><div id="verify-msg"></div>
     ${adminHtml}
     <button class="btn danger" id="logout-btn" style="width:100%">Sign out</button>
     <p class="sub" style="font-size:11px;text-align:center;margin-top:18px">This product uses the TMDB API but is not endorsed or certified by TMDB. Artwork from fanart.tv.</p>
@@ -931,6 +932,16 @@ async function viewSettings() {
   }
   $('#set-birthday').onchange = (e) => { state.settings.birthday = e.target.value; saveSettings(); };
   $('#set-vis').onchange = (e) => { state.settings.defaultVisibility = e.target.value; saveSettings(); };
+  $('#verify-btn').onclick = async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Verifying…';
+    try {
+      const r = await api('/api/achievements/verify');
+      $('#verify-msg').innerHTML = r.impossible.length
+        ? `<div class="error-box">${r.impossible.length} of ${r.total} not currently possible:<br>${r.impossible.map(x=>`#${x.rank} ${esc(x.name)} — ${esc(x.why)}`).join('<br>')}</div>`
+        : `<div class="success-box">All ${r.total} achievements are possible with the current library.</div>`;
+    } catch (err) { $('#verify-msg').innerHTML = `<div class="error-box">${esc(err.message)}</div>`; }
+    btn.disabled = false; btn.textContent = 'Verify achievements';
+  };
   const syncBtn = $('#sync-btn');
   if (syncBtn) syncBtn.onclick = async () => {
     syncBtn.disabled = true; syncBtn.textContent = 'Syncing…';
