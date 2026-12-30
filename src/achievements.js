@@ -523,7 +523,7 @@ const PICKS2=[
 function tiered(tiers, value, notable){
   let level=0; tiers.forEach((t,i)=>{ if(value>=t[1]) level=i+1; });
   const next=tiers[level]||null;
-  return { progress: next?Math.min(value,next[1]):value,
+  return { progress: next?Math.min(value,next[1]):tiers[tiers.length-1][1],
     target: next?next[1]:tiers[tiers.length-1][1],
     level, maxLevel:tiers.length,
     tierLabel: level?tiers[level-1][0]:null,
