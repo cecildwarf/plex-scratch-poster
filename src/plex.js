@@ -157,24 +157,56 @@ async function seasonOneEpisodes(baseUrl, token, clientId, showRatingKey) {
 
 // Plex Home profiles under the owner's account (managed users + admin).
 async function homeUsers(clientId, accountToken) {
-  const data = await fetchJson('https://plex.tv/api/home/users', {
+  // plex.tv's home-users endpoint answers XML even when JSON is requested,
+  // so fetch text and parse whichever shape comes back.
+  const res = await fetch('https://plex.tv/api/home/users', {
     headers: plexHeaders(clientId, accountToken) });
-  const users = data.users || data.MediaContainer?.User || [];
+  if (!res.ok) throw new Error(`HTTP ${res.status} for plex.tv home users`);
+  const text = await res.text();
+  let users = [];
+  try {
+    const data = JSON.parse(text);
+    users = data.users || data.MediaContainer?.User || [];
+  } catch {
+    const attr = (tag, name) => {
+      const m = tag.match(new RegExp(name + '="([^"]*)"'));
+      return m ? m[1].replace(/&amp;/g, '&') : null;
+    };
+    users = [...text.matchAll(/<User\b[^>]*>/g)].map(m => ({
+      id: attr(m[0], 'id'), title: attr(m[0], 'title'),
+      username: attr(m[0], 'username'), thumb: attr(m[0], 'thumb'),
+      admin: attr(m[0], 'admin') === '1',
+      protected: attr(m[0], 'protected') === '1',
+      restricted: attr(m[0], 'restricted') === '1',
+    })).filter(u => u.id);
+  }
+  if (!users.length) throw new Error('plex.tv returned no home profiles');
   return users.map(u => ({
     id: String(u.id), title: u.title || u.username || 'Profile',
     username: u.username || null, thumb: u.thumb || null,
-    admin: !!u.admin, protected: !!u.protected, restricted: !!u.restricted,
+    admin: !!u.admin && u.admin !== '0', protected: !!u.protected && u.protected !== '0',
+    restricted: !!u.restricted && u.restricted !== '0',
   }));
 }
 // Switch to a managed profile; returns that profile's token.
 // Throws with status 401/403 when a PIN is required/wrong.
 async function switchHomeUser(clientId, accountToken, userId, pin) {
   const qs = pin ? `?pin=${encodeURIComponent(pin)}` : '';
-  const data = await fetchJson(
+  const res = await fetch(
     `https://plex.tv/api/home/users/${encodeURIComponent(userId)}/switch${qs}`,
     { method: 'POST', headers: plexHeaders(clientId, accountToken) });
-  return { id: String(data.id), title: data.title || data.username,
-    thumb: data.thumb || null, authToken: data.authToken };
+  if (!res.ok) { const e = new Error(`HTTP ${res.status} switching profile`); e.status = res.status; throw e; }
+  const text = await res.text();
+  try {
+    const data = JSON.parse(text);
+    return { id: String(data.id), title: data.title || data.username,
+      thumb: data.thumb || null, authToken: data.authToken };
+  } catch {
+    const attr = name => { const m = text.match(new RegExp(name + '="([^"]*)"'));
+      return m ? m[1].replace(/&amp;/g, '&') : null; };
+    return { id: attr('id'), title: attr('title'), thumb: attr('thumb'),
+      authToken: attr('authToken') };
+  }
 }
 
 async function serverIdentity(baseUrl, token, clientId) {
