@@ -360,7 +360,8 @@ const TRIPLE = [['triple-threat','Triple Threat',
   if(!best)return cnt(0,3);
   const row=(label,film)=>({title:`${best.name} ${label}${film?': '+film.title:''}`,year:null,watched:!!film});
   return {progress:best.roles,target:3,
-    list:[row('directed',best.p.directed),row('acted in',best.p.acted),row('voiced',best.p.voiced)],
+    list:[row('directed',best.p.directed),row('acted in',best.p.acted),row('voiced',best.p.voiced)]
+      .filter(r=>r.watched),
     notable:best.roles>=3?{guid:best.p.voiced.guid,title:best.p.voiced.title}:null};}]];
 ['tv-5'].forEach((oldId,idx)=>{
   const pos=A.findIndex(a=>a.id===oldId);
@@ -456,7 +457,7 @@ const PICKS2=[
    const rows=CONTINENTS.map(([name])=>({name,f:assigned.get(name)}));
    const done=rows.filter(r=>r.f);
    return {progress:Math.min(done.length,5),target:5,
-     list:rows.map(r=>({title:`${r.name}${r.f?': '+r.f.title:''}`,year:null,watched:!!r.f})),
+     list:rows.filter(r=>r.f).map(r=>({title:`${r.name}: ${r.f.title}`,year:null,watched:true})),
      notable:done.length>=5?{guid:done[4].f.guid,title:done[4].f.title}:null};}],
  ['true-story','Based on a True Story','Watch 5 films based on true stories','📖',s=>{
    const seen=new Set();
