@@ -568,7 +568,11 @@ async function handleApi(req, res, url) {
       const profiles = await plex.homeUsers(CLIENT_ID, cipher.decrypt(owner.account_token_enc));
       return sendJson(res, 200, { profiles });
     } catch (e) {
-      return sendJson(res, 502, { error: 'Could not load Plex profiles.', profiles: [] });
+      console.warn('[scratch-poster] home profiles failed:', e.message);
+      // Fallback: at least the owner profile, from our own records.
+      return sendJson(res, 200, { profiles: [{ id:'owner', title:owner.username,
+        thumb:owner.avatar||null, admin:true, protected:false }],
+        warning:'Plex profile list unavailable: '+e.message });
     }
   }
   if (p === '/api/auth/profile' && method === 'POST') {
@@ -578,8 +582,9 @@ async function handleApi(req, res, url) {
     const ownerToken = cipher.decrypt(owner.account_token_enc);
     let profiles;
     try { profiles = await plex.homeUsers(CLIENT_ID, ownerToken); }
-    catch { return sendJson(res, 502, { error: 'Could not reach Plex. Try again.' }); }
-    const chosen = profiles.find(pr => pr.id === String(body.id));
+    catch { profiles = []; }
+    const chosen = String(body.id)==='owner'
+      ? { id:'owner', admin:true } : profiles.find(pr => pr.id === String(body.id));
     if (!chosen) return sendJson(res, 404, { error: 'Profile not found.' });
     if (chosen.admin) { // the owner profile itself
       startSession(res, owner.id);
