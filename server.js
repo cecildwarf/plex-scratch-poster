@@ -102,7 +102,7 @@ async function validateKey(provider, key) {
 function upsertLibraryItem(item) {
   db.prepare(`INSERT INTO library_items
     (guid,rating_key,type,title,year,content_rating,genres_json,thumb,art,
-     tmdb_id,imdb_id,tvdb_id,imdb,rt_critic,rt_audience,tmdb_score,added_at,updated_at,is_demo,directors_json,cast_json)
+     tmdb_id,imdb_id,tvdb_id,imdb,rt_critic,rt_audience,tmdb_score,added_at,updated_at,is_demo,directors_json,cast_json,duration_min)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(guid) DO UPDATE SET rating_key=excluded.rating_key,type=excluded.type,
      title=excluded.title,year=excluded.year,content_rating=excluded.content_rating,
@@ -110,13 +110,13 @@ function upsertLibraryItem(item) {
      tmdb_id=excluded.tmdb_id,imdb_id=excluded.imdb_id,tvdb_id=excluded.tvdb_id,
      imdb=excluded.imdb,rt_critic=excluded.rt_critic,rt_audience=excluded.rt_audience,
      tmdb_score=excluded.tmdb_score,added_at=excluded.added_at,updated_at=excluded.updated_at,
-     directors_json=excluded.directors_json,cast_json=excluded.cast_json`)
+     directors_json=excluded.directors_json,cast_json=excluded.cast_json,duration_min=excluded.duration_min`)
     .run(item.guid, item.ratingKey, item.type, item.title, item.year, item.contentRating,
       JSON.stringify(item.genres || []), item.thumb, item.art,
       item.tmdbId, item.imdbId, item.tvdbId, item.imdb, item.rtCritic,
       item.rtAudience, item.tmdbScore, item.addedAt || 0, nowSec(),
       String(item.guid).startsWith('demo://') ? 1 : 0,
-      JSON.stringify(item.directors || []), JSON.stringify(item.cast || []));
+      JSON.stringify(item.directors || []), JSON.stringify(item.cast || []), item.durationMin || null);
 }
 
 function upsertUserState(userId, item) {
@@ -768,12 +768,12 @@ async function handleApi(req, res, url) {
   }
 
   if (p === '/api/achievements/verify' && method === 'GET') {
-    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.year,l.added_at,l.genres_json,l.directors_json,l.cast_json,l.content_rating,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
+    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.year,l.added_at,l.genres_json,l.directors_json,l.cast_json,l.content_rating,l.duration_min,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
       .map(r=>({guid:r.guid,title:r.title,type:r.type,year:r.year,watched:r.vc>0,viewCount:r.vc,addedAt:r.added_at,lastViewedAt:r.lv,
         genres:JSON.parse(r.genres_json||'[]'),contentRating:r.content_rating,directors:JSON.parse(r.directors_json||'[]'),
-        cast:JSON.parse(r.cast_json||'[]')}));
+        cast:JSON.parse(r.cast_json||'[]'),durationMin:r.duration_min}));
     const stats = buildStats({ charts:[], items:[], spins:0, library,
       birthday: JSON.parse(user.settings_json||'{}').birthday || null });
     const impossible = ACHIEVEMENTS.map((a,idx)=>({rank:idx+1,name:a.name,...possibleCheck(a.id,stats)}))
@@ -792,13 +792,13 @@ async function handleApi(req, res, url) {
         boost: JSON.parse(r.score_json||'null')?.boost || 0 }));
     const spins = db.prepare(`SELECT COUNT(*) n FROM spin_history sh
       JOIN charts c ON c.id=sh.chart_id WHERE c.owner_id=?`).get(user.id).n;
-    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.year,l.added_at,l.genres_json,l.directors_json,l.cast_json,l.content_rating,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
+    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.year,l.added_at,l.genres_json,l.directors_json,l.cast_json,l.content_rating,l.duration_min,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
       .map(r=>({guid:r.guid,title:r.title,type:r.type,year:r.year,
         watched:r.vc>0 && r.lv>=(user.created_at||0),viewCount:r.lv>=(user.created_at||0)?r.vc:0,addedAt:r.added_at,lastViewedAt:r.lv,
         genres:JSON.parse(r.genres_json||'[]'),contentRating:r.content_rating,directors:JSON.parse(r.directors_json||'[]'),
-        cast:JSON.parse(r.cast_json||'[]')}));
+        cast:JSON.parse(r.cast_json||'[]'),durationMin:r.duration_min}));
     const stats = buildStats({ charts, items, spins, library, birthday: JSON.parse(user.settings_json||'{}').birthday || null });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));
@@ -806,21 +806,26 @@ async function handleApi(req, res, url) {
     const out = ACHIEVEMENTS.map((a,idx) => {
       const r = a.check(stats);
       let row = mine.get(a.id);
-      if (row && r.progress < r.target) {
+      const level = r.level!=null ? r.level : (r.progress>=r.target?1:0);
+      if (row && level<1) {
         db.prepare('DELETE FROM user_achievements WHERE user_id=? AND ach_id=?').run(user.id,a.id);
         row = null;
       }
-      if (!row && r.progress >= r.target) {
+      if (!row && level>=1) {
         db.prepare(`INSERT OR IGNORE INTO user_achievements
           (user_id,ach_id,earned_at,notable_guid,notable_title) VALUES (?,?,?,?,?)`)
           .run(user.id,a.id,nowSec(),r.notable?.guid||null,r.notable?.title||null);
         row = db.prepare('SELECT * FROM user_achievements WHERE user_id=? AND ach_id=?')
           .get(user.id,a.id);
       }
+      if (row && (row.level||0)!==level)
+        db.prepare('UPDATE user_achievements SET level=? WHERE user_id=? AND ach_id=?').run(level,user.id,a.id);
+      const scratchedLevel = row ? Math.max(row.scratched_level||0, row.scratched_at?1:0) : 0;
       const na = row?.notable_guid ? art.get(row.notable_guid) : null;
       return { id:a.id, rank:idx+1, name:a.name, desc:a.desc, icon:a.icon,
         progress:r.progress, target:r.target, list:r.list||null,
-        state: row ? (row.scratched_at ? 'scratched' : 'ready') : 'locked',
+        level, tierLabel:r.tierLabel||null, nextLabel:r.nextLabel||null, maxed:!!r.maxed,
+        state: !row ? 'locked' : (level>scratchedLevel ? 'ready' : 'scratched'),
         earnedAt: row?.earned_at || null,
         notable: row?.notable_title ? { title:row.notable_title,
           backdrop:na?.backdrop_url||null, logo:na?.logo_url||null } : null };
@@ -834,9 +839,8 @@ async function handleApi(req, res, url) {
     const row = db.prepare('SELECT * FROM user_achievements WHERE user_id=? AND ach_id=?')
       .get(user.id, achScratch[1]);
     if (!row) return sendJson(res,403,{error:'Not earned yet.'});
-    if (!row.scratched_at)
-      db.prepare('UPDATE user_achievements SET scratched_at=? WHERE user_id=? AND ach_id=?')
-        .run(nowSec(),user.id,achScratch[1]);
+    db.prepare('UPDATE user_achievements SET scratched_at=COALESCE(scratched_at,?), scratched_level=MAX(scratched_level,level,1) WHERE user_id=? AND ach_id=?')
+      .run(nowSec(),user.id,achScratch[1]);
     return sendJson(res,200,{ok:true});
   }
   const chartMatch = p.match(/^\/api\/charts\/(\d+)(\/.*)?$/);

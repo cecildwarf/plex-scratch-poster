@@ -132,6 +132,7 @@ function normaliseItem(meta) {
     imdb: ratings.imdb, rtCritic: ratings.rtCritic,
     rtAudience: ratings.rtAudience, tmdbScore: ratings.tmdb,
     addedAt: meta.addedAt || 0,
+    durationMin: meta.duration ? Math.round(meta.duration/60000) : null,
     // per-user fields (present when fetched with that user's token)
     viewCount: meta.viewCount || 0,
     lastViewedAt: meta.lastViewedAt || 0,

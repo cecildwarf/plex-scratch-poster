@@ -77,7 +77,7 @@ function openDb(dataDir) {
   for (const [table, col, def] of [['users','is_admin','INTEGER DEFAULT 0'],
                                    ['library_items','is_demo','INTEGER DEFAULT 0'],
                                    ['library_items','directors_json','TEXT'],
-                                   ['library_items','cast_json','TEXT']]) {
+                                   ['library_items','cast_json','TEXT'],['library_items','duration_min','INTEGER'],['user_achievements','level','INTEGER DEFAULT 0'],['user_achievements','scratched_level','INTEGER DEFAULT 0']]) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(r => r.name);
     if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   }

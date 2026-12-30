@@ -1053,7 +1053,8 @@ async function viewAchievements() {
           </div>
           <div class="tile-title">${esc(a.name)}</div>
           <div class="tile-year">${a.state==='locked'
-            ? `${a.progress}/${a.target}` : a.state==='ready' ? 'Ready!' : fmtDate(a.earnedAt)}</div>
+            ? `${a.progress}/${a.target}` : a.state==='ready' ? 'Ready!'
+            : a.tierLabel ? `${a.tierLabel}${a.maxed?'':' · '+a.progress+'/'+a.target}` : fmtDate(a.earnedAt)}</div>
         </button>`).join('')}
     </div></div>`;
   document.querySelectorAll('[data-ach]').forEach(el => {
@@ -1066,7 +1067,8 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=18" alt="${esc(a.name)} badge" loading="lazy">`;
+  const tier = a.tierLabel ? ' tier-'+a.tierLabel.toLowerCase() : '';
+  return `<img class="badge-img${tier}" src="/badge/${a.rank}.webp?v=19" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
@@ -1080,7 +1082,7 @@ function openAchievementDetail(a) {
     <p class="sub">${esc(a.desc)}</p>
     <div class="scratch-stage" style="width:min(64vw,260px)">${a.state==='locked'?'<div class="sticker ach-plain"><div class="ach-big-badge ach-locked">?</div></div>':achievementArt(a)}</div>
     ${a.notable?`<p class="score-line">Earned with <b>${esc(a.notable.title)}</b></p>`:''}
-    <p class="score-line">${a.state==='scratched'?`Earned ${fmtDate(a.earnedAt)}`:`${a.progress} / ${a.target}`}</p>
+    <p class="score-line">${a.tierLabel?`${a.tierLabel}${a.maxed?' — maxed':` · ${a.progress} / ${a.target} to ${a.nextLabel}`}`:a.state==='scratched'?`Earned ${fmtDate(a.earnedAt)}`:`${a.progress} / ${a.target}`}</p>
     ${a.list?`<div class="ach-list">${a.list.map(l=>`<div class="ach-list-row${l.watched?' done':''}"><span>${l.watched?'✓':'○'}</span> ${esc(l.title)}${l.year?` (${l.year})`:''}</div>`).join('')}</div>`:''}
     <button class="btn secondary" id="ach-close">Close</button>`);
   modal.querySelector('#ach-close').onclick = closeModal;
