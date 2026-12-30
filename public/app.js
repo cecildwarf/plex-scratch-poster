@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=142" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=152" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -905,6 +905,8 @@ async function viewSettings() {
     ${toggleRow('set-sound', 'Celebration sound', s.sound)}
     ${toggleRow('set-haptics', 'Haptics', s.haptics)}
     ${toggleRow('set-motion', 'Reduced motion', s.reducedMotion)}
+    <div class="field"><label for="set-birthday">Your birthday</label>
+      <input type="date" id="set-birthday" value="${esc(s.birthday || '')}"></div>
     <div class="field"><label for="set-vis">New charts are</label>
       <select class="select" id="set-vis">
         <option value="users" ${s.defaultVisibility === 'users' ? 'selected' : ''}>Visible in gallery</option>
@@ -927,6 +929,7 @@ async function viewSettings() {
       saveSettings();
     };
   }
+  $('#set-birthday').onchange = (e) => { state.settings.birthday = e.target.value; saveSettings(); };
   $('#set-vis').onchange = (e) => { state.settings.defaultVisibility = e.target.value; saveSettings(); };
   const syncBtn = $('#sync-btn');
   if (syncBtn) syncBtn.onclick = async () => {
@@ -1052,7 +1055,7 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=14" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=15" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {

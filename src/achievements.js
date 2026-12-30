@@ -116,7 +116,7 @@ add('boosted-10','Crowd Pleaser','Scratch 10 boosted tiles','🎉',
 add('tv-chart','Mixed Chart','Finish a chart that includes TV shows','📺',
   s=>cnt(s.finishedTvCharts,1));
 
-function buildStats({ charts, items, spins, library }) {
+function buildStats({ charts, items, spins, library, birthday }) {
   const scratched = items.filter(i=>i.state==='scratched')
     .sort((a,b)=>(a.scratchedAt||0)-(b.scratchedAt||0));
   const byChart = new Map();
@@ -137,7 +137,7 @@ function buildStats({ charts, items, spins, library }) {
     days.set(d,(days.get(d)||0)+1);
   }
   return {
-    charts, scratched, spins, library: library||[],
+    charts, scratched, spins, library: library||[], birthday: birthday||null,
     finishedCharts, finishedTvCharts,
     unlocked: items.filter(i=>i.state!=='locked').length,
     distinct: new Set(scratched.map(i=>i.guid)).size,
@@ -420,6 +420,84 @@ const SILENT=[['silent-era','Silent Era','Watch a silent film','🎩',s=>{
 ['long-title'].forEach((oldId,idx)=>{
   const pos=A.findIndex(a=>a.id===oldId);
   const [id,name,desc,icon,check]=SILENT[idx];
+  if(pos>=0)A[pos]={id,name,desc,icon,check};});
+
+
+/* ---- Cecil's picks round 2 ---- */
+const CONTINENTS=[
+ ['North America',/home alone|national treasure|the sandlot|free willy|field of dreams/i],
+ ['South America',/up\b|rio\b|the emperor.s new groove|paddington in peru|dora and the lost city/i],
+ ['Europe',/paddington|ratatouille|the sound of music|mamma mia|brave\b|the princess bride|stardust/i],
+ ['Africa',/the lion king|madagascar|black panther|the gods must be crazy|out of africa/i],
+ ['Asia',/mulan|kung fu panda|crazy rich asians|the karate kid|big hero 6|spirited away/i],
+ ['Oceania',/moana|finding nemo|finding dory|the rescuers down under|happy feet/i],
+ ['Antarctica',/march of the penguins|happy feet|eight below|the thing/i]];
+const TRUE_STORY=/apollo 13|hidden figures|the blind side|remember the titans|sully|the imitation game|a beautiful mind|the king.s speech|12 years a slave|schindler|the social network|moneyball|the pursuit of happyness|catch me if you can|the theory of everything|the greatest showman|hacksaw ridge|dunkirk|darkest hour|bohemian rhapsody|rocketman|elvis|oppenheimer|ford v ferrari|the irishman|american sniper|captain phillips|argo|zero dark thirty|the big short|spotlight|the blind side|invictus|soul surfer|the rookie|42\b|42:|race\b|eddie the eagle|the walk|everest|127 hours|into the wild|the founder|jobs|steve jobs|the disaster artist|i, tonya|battle of the sexes|on the basis of sex|just mercy|harriet|the aeronauts|the courier|the last duel|king richard|the eyes of tammy faye|respect|spencer|the united states vs|tick, tick|being the ricardos|licorice pizza/i;
+const watchedFilms=s=>(s.library||[]).filter(l=>l.watched&&l.type!=='show');
+const PICKS2=[
+ ['colour-wheel','Colour Wheel','Watch films with 6 different colours in the title','🎨',s=>{
+   const colours=['red','orange','yellow','green','blue','purple','pink','black','white','gold','silver','brown','grey','gray'];
+   const found=new Map();
+   for(const f of watchedFilms(s))for(const c of colours)
+     if(new RegExp('\\b'+c+'\\b','i').test(f.title)&&!found.has(c))found.set(c,f);
+   return {progress:Math.min(found.size,6),target:6,
+     list:[...found.entries()].map(([c,f])=>({title:`${c}: ${f.title}`,year:null,watched:true})),
+     notable:null};}],
+ ['around-world','Around the World','Watch films set on 5 different continents','🌍',s=>{
+   const rows=CONTINENTS.map(([name,re])=>{
+     const f=watchedFilms(s).find(x=>re.test(x.title));return {name,f};});
+   const done=rows.filter(r=>r.f);
+   return {progress:Math.min(done.length,5),target:5,
+     list:rows.map(r=>({title:`${r.name}${r.f?': '+r.f.title:''}`,year:null,watched:!!r.f})),
+     notable:done.length>=5?{guid:done[4].f.guid,title:done[4].f.title}:null};}],
+ ['true-story','Based on a True Story','Watch 5 films based on true stories','📖',s=>{
+   const done=watchedFilms(s).filter(f=>TRUE_STORY.test(f.title));
+   return {progress:Math.min(done.length,5),target:5,
+     list:done.slice(0,12).map(f=>({title:f.title,year:f.year||null,watched:true})),
+     notable:done.length>=5?{guid:done[4].guid,title:done[4].title}:null};}],
+ ['rewatch-5','Rewatch','Watch the same film 5 times','🔁',s=>{
+   const best=watchedFilms(s).sort((a,b)=>(b.viewCount||0)-(a.viewCount||0))[0];
+   return {progress:Math.min(best?.viewCount||0,5),target:5,
+     list:best?[{title:`${best.title} — ${best.viewCount||0} watches`,year:null,watched:(best.viewCount||0)>=5}]:null,
+     notable:best&&(best.viewCount||0)>=5?{guid:best.guid,title:best.title}:null};}],
+ ['oldest-server','Oldest on the Server','Watch the oldest film on the server','🏺',s=>{
+   const films=(s.library||[]).filter(l=>l.type!=='show'&&l.year).sort((a,b)=>a.year-b.year);
+   const first=films[0];
+   return {progress:first&&first.watched?1:0,target:1,
+     list:first?[{title:`${first.title} (${first.year})`,year:null,watched:!!first.watched}]:null,
+     notable:first&&first.watched?{guid:first.guid,title:first.title}:null};}],
+ ['streak-7','Streak','Watch something 7 days in a row','🔥',s=>{
+   const days=new Set();
+   for(const f of watchedFilms(s))if(f.lastViewedAt)
+     days.add(new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(f.lastViewedAt*1000)));
+   for(const i of s.scratched)if(i.scratchedAt)
+     days.add(new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(i.scratchedAt*1000)));
+   const sorted=[...days].sort();let best=0,run=0,prev=null;
+   for(const d of sorted){const t=Date.parse(d);
+     run=prev&&t-prev===86400000?run+1:1;best=Math.max(best,run);prev=t;}
+   return cnt(best,7);}],
+ ['birthday-watch','Birthday Watch','Watch a film released in your birth year','🎂',s=>{
+   if(!s.birthday)return {progress:0,target:1,list:[{title:'Set your birthday in Settings',year:null,watched:false}],notable:null};
+   const y=+String(s.birthday).slice(0,4);
+   const f=watchedFilms(s).find(x=>x.year===y);
+   return {progress:f?1:0,target:1,
+     list:[{title:`Born ${y}${f?': '+f.title:''}`,year:null,watched:!!f}],
+     notable:f?{guid:f.guid,title:f.title}:null};}],
+ ['solstice','Solstice','Watch a film on the summer or winter solstice','🌞',s=>{
+   const it=s.scratched.find(i=>{const p=parts(watchedAt(i));
+     return p&&((p.month===6&&p.day===21)||(p.month===12&&p.day===21));});
+   return cnt(it?1:0,1,it);}],
+ ['half-birthday','Half Birthday','Watch a film on your half birthday','🌗',s=>{
+   if(!s.birthday)return {progress:0,target:1,list:[{title:'Set your birthday in Settings',year:null,watched:false}],notable:null};
+   const [,m,d]=String(s.birthday).split('-').map(Number);
+   const hm=((m+5)%12)+1;
+   const it=s.scratched.find(i=>{const p=parts(watchedAt(i));return p&&p.month===hm&&p.day===d;});
+   return cnt(it?1:0,1,it);}],
+];
+['decade-2020','genre-documentary','rating-unrated','one-word','number-title','weekday','this-year','future','boosted']
+ .forEach((oldId,idx)=>{
+  const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=PICKS2[idx];
   if(pos>=0)A[pos]={id,name,desc,icon,check};});
 
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};

@@ -782,10 +782,10 @@ async function handleApi(req, res, url) {
     const library = db.prepare(`SELECT l.guid,l.title,l.type,l.year,l.added_at,l.genres_json,l.directors_json,l.cast_json,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
-      .map(r=>({guid:r.guid,title:r.title,type:r.type,year:r.year,watched:r.vc>0,addedAt:r.added_at,lastViewedAt:r.lv,
+      .map(r=>({guid:r.guid,title:r.title,type:r.type,year:r.year,watched:r.vc>0,viewCount:r.vc,addedAt:r.added_at,lastViewedAt:r.lv,
         genres:JSON.parse(r.genres_json||'[]'),directors:JSON.parse(r.directors_json||'[]'),
         cast:JSON.parse(r.cast_json||'[]')}));
-    const stats = buildStats({ charts, items, spins, library });
+    const stats = buildStats({ charts, items, spins, library, birthday: JSON.parse(user.settings_json||'{}').birthday || null });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));
     const art = new Map(db.prepare('SELECT * FROM artwork').all().map(r=>[r.guid,r]));
