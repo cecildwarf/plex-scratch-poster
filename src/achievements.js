@@ -207,7 +207,8 @@ const UNIQUE = [
    cnt(new Set(s.scratched.map(i=>(i.title||'').replace(/^the /i,'')[0]?.toUpperCase()).filter(c=>/[A-Z]/.test(c||''))).size,15)],
  ['century-apart','Century Apart','Scratch two films 100+ years apart','🕰️',s=>{
    const y=s.scratched.map(i=>i.year).filter(Boolean);
-   return cnt(y.length?Math.max(...y)-Math.min(...y):0,100);}],
+   const span=y.length?Math.max(...y)-Math.min(...y):0;
+   return cnt(span>=100?2:Math.min(y.length,1),2);}],
  ['time-twins','Time Twins','Scratch two films from the same year','⏳',s=>{
    const seen={}; let dup=0; for(const i of s.scratched){ if(i.year&&seen[i.year])dup=1; seen[i.year]=1; }
    return cnt(dup,1);}],
