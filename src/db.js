@@ -70,6 +70,12 @@ function openDb(dataDir) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       chart_id INTEGER, item_id INTEGER, at INTEGER
     );
+    CREATE TABLE IF NOT EXISTS achievement_ledger (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER, kind TEXT, chart_id INTEGER, guid TEXT, rank INTEGER,
+      title TEXT, year INTEGER, type TEXT, score REAL, boost REAL,
+      genres_json TEXT, content_rating TEXT, at INTEGER,
+      UNIQUE(user_id,kind,chart_id,guid,rank));
     CREATE INDEX IF NOT EXISTS idx_chart_items_chart ON chart_items(chart_id, rank);
     CREATE INDEX IF NOT EXISTS idx_user_state_guid ON user_state(guid);
   `);

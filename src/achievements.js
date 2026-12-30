@@ -116,7 +116,7 @@ add('boosted-10','Crowd Pleaser','Scratch 10 boosted tiles','🎉',
 add('tv-chart','Mixed Chart','Finish a chart that includes TV shows','📺',
   s=>cnt(s.finishedTvCharts,1));
 
-function buildStats({ charts, items, spins, library, birthday }) {
+function buildStats({ charts, items, spins, library, birthday, ledger }) {
   const scratched = items.filter(i=>i.state==='scratched')
     .sort((a,b)=>(a.scratchedAt||0)-(b.scratchedAt||0));
   const byChart = new Map();
@@ -136,10 +136,16 @@ function buildStats({ charts, items, spins, library, birthday }) {
     const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Denver'}).format(new Date(i.scratchedAt*1000));
     days.set(d,(days.get(d)||0)+1);
   }
+  const L=ledger||{};
   return {
-    charts, scratched, spins, library: library||[], birthday: birthday||null,
-    finishedCharts, finishedTvCharts,
-    unlocked: items.filter(i=>i.state!=='locked').length,
+    charts: [...charts,
+      ...Array.from({length:Math.max(0,(L.charts||0)-charts.length)},()=>({favourite:0,visibility:'private'})),
+      ...(L.favourite&&!charts.some(c=>c.favourite)?[{favourite:1,visibility:'private'}]:[]),
+      ...(L.shared&&!charts.some(c=>c.visibility==='users')?[{favourite:0,visibility:'users'}]:[])],
+    scratched, spins: Math.max(spins||0,L.spins||0), library: library||[], birthday: birthday||null,
+    finishedCharts: Math.max(finishedCharts,L.finished||0),
+    finishedTvCharts: Math.max(finishedTvCharts,L.finishedTv||0),
+    unlocked: Math.max(items.filter(i=>i.state!=='locked').length,L.unlocked||0),
     distinct: new Set(scratched.map(i=>i.guid)).size,
     decades: new Set(scratched.filter(i=>i.year).map(i=>Math.floor(i.year/10)*10)),
     genres: new Set(scratched.flatMap(i=>i.genres||[])),

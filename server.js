@@ -49,6 +49,21 @@ let CLIENT_ID = process.env.PLEX_CLIENT_ID || kvGet('client_id');
 if (!CLIENT_ID) { CLIENT_ID = crypto.randomUUID(); kvSet('client_id', CLIENT_ID); }
 
 const nowSec = () => Math.floor(Date.now() / 1000);
+function ledger(userId,kind,chartId,guid,rank,extra={}) {
+  try { db.prepare(`INSERT OR IGNORE INTO achievement_ledger
+    (user_id,kind,chart_id,guid,rank,title,year,type,score,boost,genres_json,content_rating,at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(userId,kind,chartId||0,guid||'',rank||0,
+    extra.title||null,extra.year||null,extra.type||null,extra.score||null,extra.boost||0,
+    JSON.stringify(extra.genres||[]),extra.contentRating||null,extra.at||nowSec()); } catch {}
+}
+function ledgerScratch(userId,chartId,item) {
+  const lib=db.prepare('SELECT genres_json,content_rating FROM library_items WHERE guid=?').get(item.guid);
+  const sc=JSON.parse(item.score_json||'null');
+  ledger(userId,'scratch',chartId,item.guid,item.rank,{title:item.title,year:item.year,type:item.type,
+    score:sc?.total||null,boost:sc?.boost||0,genres:JSON.parse(lib?.genres_json||'[]'),
+    contentRating:lib?.content_rating||null,at:item.scratched_at||nowSec()});
+  ledger(userId,'unlock',chartId,item.guid,item.rank,{at:item.unlocked_at||nowSec()});
+}
 
 // ---------- app config (keys encrypted in SQLite, env = optional override) ----------
 function storedKey(name) {
@@ -220,6 +235,8 @@ async function createChart(user, { title, filters, visibility }) {
     .run(user.id, title || 'My Top 100', createdAt, JSON.stringify(f),
       visibility === 'private' ? 'private' : 'users');
   const chartId = Number(info.lastInsertRowid);
+  ledger(user.id,'chart',chartId,'',0);
+  if(visibility!=='private') ledger(user.id,'shared',chartId,'',0);
   const insert = db.prepare(`INSERT INTO chart_items
     (chart_id,rank,guid,rating_key,type,title,year,score_json,baseline_json,state)
     VALUES (?,?,?,?,?,?,?,?,?,'locked')`);
@@ -799,7 +816,31 @@ async function handleApi(req, res, url) {
         watched:r.vc>0 && r.lv>=(user.created_at||0),viewCount:r.lv>=(user.created_at||0)?r.vc:0,addedAt:r.added_at,lastViewedAt:r.lv>=(user.created_at||0)?r.lv:0,
         genres:JSON.parse(r.genres_json||'[]'),contentRating:r.content_rating,directors:JSON.parse(r.directors_json||'[]'),
         cast:JSON.parse(r.cast_json||'[]'),durationMin:r.duration_min}));
-    const stats = buildStats({ charts, items, spins, library, birthday: JSON.parse(user.settings_json||'{}').birthday || null });
+    // Backfill the permanent ledger from current charts, then merge it in so
+    // deleting a chart never takes achievements or progress with it.
+    for (const c of charts) { ledger(user.id,'chart',c.id,'',0,{at:c.created_at});
+      if(c.favourite) ledger(user.id,'favourite',c.id,'',0);
+      if(c.visibility==='users') ledger(user.id,'shared',c.id,'',0); }
+    for (const r of db.prepare(`SELECT ci.* FROM chart_items ci JOIN charts c ON c.id=ci.chart_id
+        WHERE c.owner_id=? AND ci.state='scratched'`).all(user.id))
+      ledgerScratch(user.id,r.chart_id,r);
+    const led = db.prepare('SELECT * FROM achievement_ledger WHERE user_id=?').all(user.id);
+    const ledCount = k => led.filter(r=>r.kind===k).length;
+    const seenScratch = new Set(items.filter(i=>i.state==='scratched')
+      .map(i=>i.chartId+'|'+i.guid+'|'+i.rank));
+    for (const r of led.filter(r=>r.kind==='scratch')) {
+      if (seenScratch.has(r.chart_id+'|'+r.guid+'|'+r.rank)) continue;
+      items.push({ chartId:r.chart_id, rank:r.rank, guid:r.guid, type:r.type, title:r.title,
+        year:r.year, state:'scratched', scratchedAt:r.at, unlockedAt:r.at, lastViewedAt:r.at,
+        genres:JSON.parse(r.genres_json||'[]'), contentRating:r.content_rating,
+        score:r.score, boost:r.boost||0 });
+    }
+    const stats = buildStats({ charts, items, spins, library,
+      birthday: JSON.parse(user.settings_json||'{}').birthday || null,
+      ledger:{ charts:ledCount('chart'), finished:ledCount('finished'),
+        finishedTv:ledCount('finished-tv'), spins:ledCount('spin'),
+        favourite:ledCount('favourite')>0, shared:ledCount('shared')>0,
+        unlocked:ledCount('unlock') } });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));
     const art = new Map(db.prepare('SELECT * FROM artwork').all().map(r=>[r.guid,r]));
@@ -807,7 +848,7 @@ async function handleApi(req, res, url) {
       const r = a.check(stats);
       let row = mine.get(a.id);
       const level = r.level!=null ? r.level : (r.progress>=r.target?1:0);
-      if (row && level<1) {
+      if (row && level<1 && !row.scratched_at && !(row.scratched_level>0)) {
         db.prepare('DELETE FROM user_achievements WHERE user_id=? AND ach_id=?').run(user.id,a.id);
         row = null;
       }
@@ -895,12 +936,14 @@ async function handleApi(req, res, url) {
     }
     if (sub === '/favourite' && method === 'POST') {
       db.prepare('UPDATE charts SET favourite=? WHERE id=?').run(chart.favourite ? 0 : 1, chart.id);
+      if(!chart.favourite) ledger(user.id,'favourite',chart.id,'',0);
       return sendJson(res, 200, { favourite: !chart.favourite });
     }
     if (sub === '/visibility' && method === 'POST') {
       const body = await readBody(req);
       const vis = body.visibility === 'private' ? 'private' : 'users';
       db.prepare('UPDATE charts SET visibility=? WHERE id=?').run(vis, chart.id);
+      if(vis==='users') ledger(user.id,'shared',chart.id,'',0);
       return sendJson(res, 200, { visibility: vis });
     }
     if (sub === '/spin' && method === 'POST') {
@@ -917,6 +960,7 @@ async function handleApi(req, res, url) {
       const winner = pool[crypto.randomInt(pool.length)];
       db.prepare('INSERT INTO spin_history (chart_id, item_id, at) VALUES (?,?,?)')
         .run(chart.id, winner.id, nowSec());
+      ledger(user.id,'spin',chart.id,'spin-'+Date.now()+'-'+winner.id,winner.id);
       return sendJson(res, 200, { itemId: winner.id });
     }
     if (sub === '/refresh' && method === 'POST') {
@@ -936,6 +980,11 @@ async function handleApi(req, res, url) {
       }
       db.prepare("UPDATE chart_items SET state='scratched',scratched_at=?,progress=1 WHERE id=?")
         .run(nowSec(), item.id);
+      ledgerScratch(user.id,chart.id,{...item,scratched_at:nowSec()});
+      const left=db.prepare("SELECT COUNT(*) n FROM chart_items WHERE chart_id=? AND state!='scratched'").get(chart.id).n;
+      if(!left){ ledger(user.id,'finished',chart.id,'',0);
+        if(db.prepare("SELECT COUNT(*) n FROM chart_items WHERE chart_id=? AND type='show'").get(chart.id).n)
+          ledger(user.id,'finished-tv',chart.id,'',0); }
       return sendJson(res, 200, { ok: true });
     }
     // Demo-only: simulate watching so the unlock loop can be playtested.
