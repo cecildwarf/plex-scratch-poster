@@ -360,3 +360,13 @@ select.select,input[type=date]{width:100%;min-height:50px;color-scheme:dark;back
 .ach-list-row{padding:5px 0;font-size:15px}
 .ach-list-row.done{opacity:.45}
 .ach-list-row span{display:inline-block;width:22px;color:var(--gold)}
+
+/* settings spacing/size pass */
+input[type=text],input[type=password],input[type=date],select.select{max-width:100%;min-width:0}
+input[type=password]{width:100%;min-height:50px;background:var(--panel);border:1px solid var(--line);
+  border-radius:12px;color:var(--text);padding:10px 14px;font-size:16px}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+#sync-btn,#verify-btn{margin-top:12px}
+.switch{width:56px;height:34px}
+.switch::after{width:26px;height:26px}
+.switch[aria-checked=true]::after{left:26px}
