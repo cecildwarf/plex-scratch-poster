@@ -1068,7 +1068,7 @@ async function viewAchievements() {
 
 function badgeArt(a, big) {
   const tier = a.tierLabel ? ' tier-'+a.tierLabel.toLowerCase() : '';
-  return `<img class="badge-img${tier}" src="/badge/${a.rank}.webp?v=19" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img${tier}" src="/badge/${a.rank}.webp?v=20" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
