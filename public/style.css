@@ -376,3 +376,4 @@ input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 .badge-img.tier-silver{filter:grayscale(.85) brightness(1.18) contrast(1.05)}
 .badge-img.tier-platinum{filter:grayscale(.45) brightness(1.32) contrast(1.08)}
 .badge-img.tier-diamond{filter:hue-rotate(165deg) saturate(1.5) brightness(1.25)}
+.login-poster .best{font-family:Georgia,serif;font-size:clamp(22px,6vw,30px);letter-spacing:14px;text-indent:14px;color:#e8c877;text-shadow:0 0 18px rgba(232,200,119,.45);margin-bottom:-6px}
