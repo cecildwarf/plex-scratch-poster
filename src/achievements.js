@@ -340,22 +340,22 @@ const LIBRARY_ACH = [
 /* ---- triple threat ---- */
 const TRIPLE = [['triple-threat','Triple Threat',
   'Watch one person direct a film, act in another, and voice an animated film','🎭',s=>{
-  const watched=(s.library||[]).filter(l=>l.watched&&l.type!=='show');
+  const films=(s.library||[]).filter(l=>l.type!=='show');
   const people=new Map();
   const slot=(name,kind,film)=>{ if(!people.has(name))people.set(name,{});
-    const p=people.get(name); if(!p[kind]||p[kind].guid===film.guid)p[kind]=film; };
-  for(const f of watched){
+    const p=people.get(name);
+    if(!p[kind]||(film.watched&&!p[kind].watched))p[kind]=film; };
+  for(const f of films){
     for(const d of f.directors||[])slot(d,'directed',f);
     const animated=(f.genres||[]).includes('Animation');
     for(const c of f.cast||[])slot(c,animated?'voiced':'acted',f);
   }
   let best=null;
   for(const [name,p] of people){
-    const films=[p.directed,p.acted,p.voiced].filter(Boolean);
-    const distinct=new Set(films.map(f=>f.guid)).size;
-    const roles=(p.directed?1:0)+(p.acted&&p.acted.guid!==p.directed?.guid?1:0)
-      +(p.voiced&&p.voiced.guid!==p.directed?.guid&&p.voiced.guid!==p.acted?.guid?1:0);
-    if(!best||roles>best.roles)best={name,p,roles,distinct};
+    if(!p.directed||!p.acted||!p.voiced)continue;
+    if(new Set([p.directed.guid,p.acted.guid,p.voiced.guid]).size<3)continue;
+    const roles=(p.directed.watched?1:0)+(p.acted.watched?1:0)+(p.voiced.watched?1:0);
+    if(!best||roles>best.roles)best={name,p,roles};
   }
   if(!best)return cnt(0,3);
   const row=(label,film)=>({title:`${best.name} ${label}${film?': '+film.title:''}`,year:null,watched:!!film});
