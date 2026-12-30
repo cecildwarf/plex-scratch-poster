@@ -150,7 +150,7 @@ input[type=text]{width:100%;min-height:50px;background:var(--panel);border:1px s
   background:#cfc9b8;transition:left .2s}
 .switch[aria-checked=true]{background:var(--accent)}
 .switch[aria-checked=true]::after{left:22px;background:#fff}
-select.select{width:100%;min-height:50px;background:var(--panel);border:1px solid var(--line);
+select.select,input[type=date]{width:100%;min-height:50px;color-scheme:dark;background:var(--panel);border:1px solid var(--line);
   border-radius:12px;color:var(--text);padding:10px 14px;font-size:16px}
 .preview-count{font-size:17px;color:var(--gold);font-weight:700;margin:14px 0}
 

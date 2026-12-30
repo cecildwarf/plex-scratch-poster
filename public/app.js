@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=162" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=172" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -901,7 +901,7 @@ async function viewSettings() {
   }
   app.innerHTML = `<div style="max-width:640px;margin:0 auto">
     <h1>Settings</h1>
-    <p class="sub">Signed in as <b>${esc(user.username)}</b>${user.isAdmin ? ' · owner' : ''}${user.isDemo ? ' · demo' : ''}</p>
+    <p class="sub">Signed in as <b>${esc(String(user.username).replace(/&amp;/g,'&'))}</b>${user.isAdmin ? ' · owner' : ''}${user.isDemo ? ' · demo' : ''}</p>
     ${toggleRow('set-sound', 'Celebration sound', s.sound)}
     ${toggleRow('set-haptics', 'Haptics', s.haptics)}
     ${toggleRow('set-motion', 'Reduced motion', s.reducedMotion)}
@@ -1055,7 +1055,7 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=16" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=17" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
