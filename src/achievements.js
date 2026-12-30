@@ -336,6 +336,37 @@ const LIBRARY_ACH = [
   const [id,name,desc,icon,check]=LIBRARY_ACH[idx];
   if(pos>=0)A[pos]={id,name,desc,icon,check};});
 
+
+/* ---- triple threat ---- */
+const TRIPLE = [['triple-threat','Triple Threat',
+  'Watch one person direct a film, act in another, and voice an animated film','🎭',s=>{
+  const watched=(s.library||[]).filter(l=>l.watched&&l.type!=='show');
+  const people=new Map();
+  const slot=(name,kind,film)=>{ if(!people.has(name))people.set(name,{});
+    const p=people.get(name); if(!p[kind]||p[kind].guid===film.guid)p[kind]=film; };
+  for(const f of watched){
+    for(const d of f.directors||[])slot(d,'directed',f);
+    const animated=(f.genres||[]).includes('Animation');
+    for(const c of f.cast||[])slot(c,animated?'voiced':'acted',f);
+  }
+  let best=null;
+  for(const [name,p] of people){
+    const films=[p.directed,p.acted,p.voiced].filter(Boolean);
+    const distinct=new Set(films.map(f=>f.guid)).size;
+    const roles=(p.directed?1:0)+(p.acted&&p.acted.guid!==p.directed?.guid?1:0)
+      +(p.voiced&&p.voiced.guid!==p.directed?.guid&&p.voiced.guid!==p.acted?.guid?1:0);
+    if(!best||roles>best.roles)best={name,p,roles,distinct};
+  }
+  if(!best)return cnt(0,3);
+  const row=(label,film)=>({title:`${best.name} ${label}${film?': '+film.title:''}`,year:null,watched:!!film});
+  return {progress:best.roles,target:3,
+    list:[row('directed',best.p.directed),row('acted in',best.p.acted),row('voiced',best.p.voiced)],
+    notable:best.roles>=3?{guid:best.p.voiced.guid,title:best.p.voiced.title}:null};}]];
+['tv-5'].forEach((oldId,idx)=>{
+  const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=TRIPLE[idx];
+  if(pos>=0)A[pos]={id,name,desc,icon,check};});
+
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
 module.exports = { ACHIEVEMENTS: A, buildStats };

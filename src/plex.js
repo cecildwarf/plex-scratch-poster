@@ -125,6 +125,8 @@ function normaliseItem(meta) {
     title: meta.title, year: meta.year || null,
     contentRating: meta.contentRating || null,
     genres: (meta.Genre || []).map(g => g.tag),
+    directors: (meta.Director || []).map(d => d.tag),
+    cast: (meta.Role || []).map(r => r.tag),
     thumb: meta.thumb || null, art: meta.art || null,
     tmdbId: ids.tmdb, imdbId: ids.imdb, tvdbId: ids.tvdb,
     imdb: ratings.imdb, rtCritic: ratings.rtCritic,

@@ -102,19 +102,21 @@ async function validateKey(provider, key) {
 function upsertLibraryItem(item) {
   db.prepare(`INSERT INTO library_items
     (guid,rating_key,type,title,year,content_rating,genres_json,thumb,art,
-     tmdb_id,imdb_id,tvdb_id,imdb,rt_critic,rt_audience,tmdb_score,added_at,updated_at,is_demo)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+     tmdb_id,imdb_id,tvdb_id,imdb,rt_critic,rt_audience,tmdb_score,added_at,updated_at,is_demo,directors_json,cast_json)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(guid) DO UPDATE SET rating_key=excluded.rating_key,type=excluded.type,
      title=excluded.title,year=excluded.year,content_rating=excluded.content_rating,
      genres_json=excluded.genres_json,thumb=excluded.thumb,art=excluded.art,
      tmdb_id=excluded.tmdb_id,imdb_id=excluded.imdb_id,tvdb_id=excluded.tvdb_id,
      imdb=excluded.imdb,rt_critic=excluded.rt_critic,rt_audience=excluded.rt_audience,
-     tmdb_score=excluded.tmdb_score,added_at=excluded.added_at,updated_at=excluded.updated_at`)
+     tmdb_score=excluded.tmdb_score,added_at=excluded.added_at,updated_at=excluded.updated_at,
+     directors_json=excluded.directors_json,cast_json=excluded.cast_json`)
     .run(item.guid, item.ratingKey, item.type, item.title, item.year, item.contentRating,
       JSON.stringify(item.genres || []), item.thumb, item.art,
       item.tmdbId, item.imdbId, item.tvdbId, item.imdb, item.rtCritic,
       item.rtAudience, item.tmdbScore, item.addedAt || 0, nowSec(),
-      String(item.guid).startsWith('demo://') ? 1 : 0);
+      String(item.guid).startsWith('demo://') ? 1 : 0,
+      JSON.stringify(item.directors || []), JSON.stringify(item.cast || []));
 }
 
 function upsertUserState(userId, item) {
@@ -777,10 +779,12 @@ async function handleApi(req, res, url) {
         boost: JSON.parse(r.score_json||'null')?.boost || 0 }));
     const spins = db.prepare(`SELECT COUNT(*) n FROM spin_history sh
       JOIN charts c ON c.id=sh.chart_id WHERE c.owner_id=?`).get(user.id).n;
-    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.added_at,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
+    const library = db.prepare(`SELECT l.guid,l.title,l.type,l.added_at,l.genres_json,l.directors_json,l.cast_json,COALESCE(us.view_count,0) vc,COALESCE(us.last_viewed_at,0) lv
       FROM library_items l LEFT JOIN user_state us ON us.guid=l.guid AND us.user_id=?
       WHERE l.is_demo=?`).all(user.id, user.is_demo?1:0)
-      .map(r=>({guid:r.guid,title:r.title,type:r.type,watched:r.vc>0,addedAt:r.added_at,lastViewedAt:r.lv}));
+      .map(r=>({guid:r.guid,title:r.title,type:r.type,watched:r.vc>0,addedAt:r.added_at,lastViewedAt:r.lv,
+        genres:JSON.parse(r.genres_json||'[]'),directors:JSON.parse(r.directors_json||'[]'),
+        cast:JSON.parse(r.cast_json||'[]')}));
     const stats = buildStats({ charts, items, spins, library });
     const mine = new Map(db.prepare('SELECT * FROM user_achievements WHERE user_id=?')
       .all(user.id).map(r=>[r.ach_id,r]));

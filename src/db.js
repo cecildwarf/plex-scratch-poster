@@ -75,7 +75,9 @@ function openDb(dataDir) {
   `);
   // Migrations for DBs created by earlier builds.
   for (const [table, col, def] of [['users','is_admin','INTEGER DEFAULT 0'],
-                                   ['library_items','is_demo','INTEGER DEFAULT 0']]) {
+                                   ['library_items','is_demo','INTEGER DEFAULT 0'],
+                                   ['library_items','directors_json','TEXT'],
+                                   ['library_items','cast_json','TEXT']]) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(r => r.name);
     if (!cols.includes(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
   }
