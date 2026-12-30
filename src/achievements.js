@@ -318,6 +318,24 @@ const CHAINS = [
   const [id,name,desc,icon,check]=CHAINS[idx];
   if(pos>=0)A[pos]={id,name,desc,icon,check};});
 
+
+/* ---- library history ---- */
+const LIBRARY_ACH = [
+ ['first-addition','First Addition','Watch the first film ever added to the server','🏺',s=>{
+   const films=(s.library||[]).filter(l=>l.addedAt>0).sort((a,b)=>a.addedAt-b.addedAt);
+   const first=films[0];
+   return {progress:first&&first.watched?1:0,target:1,
+     list:first?[{title:`${first.title} — first on the server`,year:null,watched:!!first.watched}]:null,
+     notable:first&&first.watched?{guid:first.guid,title:first.title}:null};}],
+ ['fresh-arrival','Fresh Arrival','Watch a film within a week of it being added','🔥',s=>{
+   const hit=(s.library||[]).find(l=>l.addedAt>0&&l.lastViewedAt>=l.addedAt&&l.lastViewedAt-l.addedAt<=7*86400);
+   return cnt(hit?1:0,1,hit?{guid:hit.guid,title:hit.title}:null);}],
+];
+['day-3','day-5'].forEach((oldId,idx)=>{
+  const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=LIBRARY_ACH[idx];
+  if(pos>=0)A[pos]={id,name,desc,icon,check};});
+
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
 module.exports = { ACHIEVEMENTS: A, buildStats };
