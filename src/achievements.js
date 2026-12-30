@@ -367,6 +367,46 @@ const TRIPLE = [['triple-threat','Triple Threat',
   const [id,name,desc,icon,check]=TRIPLE[idx];
   if(pos>=0)A[pos]={id,name,desc,icon,check};});
 
+
+/* ---- story setting years (curated) ---- */
+const SETTING_YEARS = [
+ [/^65$/i,-65000000],[/ice age/i,-20000],[/the croods/i,-500000],[/the good dinosaur/i,-65000000],
+ [/land before time/i,-80000000],[/10,?000 bc/i,-10000],[/the flintstones/i,-10000],
+ [/exodus: gods and kings/i,-1300],[/the ten commandments/i,-1300],[/the prince of egypt/i,-1300],
+ [/ben-hur/i,26],[/gladiator/i,180],[/king arthur/i,467],[/braveheart/i,1297],
+ [/robin hood/i,1194],[/the sword in the stone/i,500],[/mulan/i,500],[/hercules/i,-1200],
+ [/troy/i,-1184],[/clash of the titans/i,-1200],[/the hunger games/i,2300],
+ [/pirates of the caribbean/i,1728],[/treasure island/i,1750],[/pride (and|&) prejudice/i,1797],
+ [/sherlock holmes/i,1890],[/the great mouse detective/i,1897],[/tarzan/i,1880],
+ [/the jungle book/i,1890],[/around the world in 80 days/i,1872],
+ [/back to the future part ii/i,2015],[/back to the future part iii/i,1885],
+ [/star trek/i,2266],[/star wars/i,0],[/avatar/i,2154],[/the fifth element/i,2263],
+ [/wall-e/i,2805],[/after earth/i,3072],[/planet of the apes/i,3978],
+ [/dune/i,10191],[/passengers/i,2343],[/interstellar/i,2067],[/the martian/i,2035],
+ [/treasure planet/i,3000],[/titan a\.e\./i,3043],[/oblivion/i,2077],
+ [/ready player one/i,2045],[/alita/i,2563],[/valerian/i,2740],
+];
+const MILLENNIUM = [['millennium-apart','Millennium Apart',
+  'Watch two films set 1,000+ years apart in their stories','🦖',s=>{
+  const matched=[];
+  for(const f of (s.library||[]).filter(l=>l.watched&&l.type!=='show')){
+    const hit=SETTING_YEARS.find(([re])=>re.test(f.title||''));
+    if(hit)matched.push({...f,settingYear:hit[1]});
+  }
+  if(!matched.length)return cnt(0,2);
+  matched.sort((a,b)=>a.settingYear-b.settingYear);
+  const lo=matched[0],hi=matched[matched.length-1];
+  const fmt=y=>y<0?`${Math.abs(y).toLocaleString()} BC`:`AD ${y.toLocaleString()}`;
+  const done=hi.settingYear-lo.settingYear>=1000;
+  return {progress:done?2:1,target:2,
+    list:[{title:`Earliest: ${lo.title} (set ${fmt(lo.settingYear)})`,year:null,watched:true},
+          {title:`Latest: ${hi.title} (set ${fmt(hi.settingYear)})`,year:null,watched:done}],
+    notable:done?{guid:hi.guid,title:hi.title}:null};}]];
+['boosted-10'].forEach((oldId,idx)=>{
+  const pos=A.findIndex(a=>a.id===oldId);
+  const [id,name,desc,icon,check]=MILLENNIUM[idx];
+  if(pos>=0)A[pos]={id,name,desc,icon,check};});
+
 const ICONS={"scratch-1": "🪙", "scratch-5": "🥉", "scratch-10": "🥈", "scratch-25": "🌟", "scratch-50": "💰", "scratch-75": "🔮", "scratch-100": "💯", "scratch-150": "🔱", "scratch-200": "🏰", "scratch-300": "🌋", "scratch-500": "🛰️", "scratch-750": "🌌", "scratch-1000": "♾️", "charts-1": "🗂️", "charts-2": "🗃️", "charts-3": "📋", "charts-5": "🗄️", "charts-10": "🏛️", "finished-1": "🏆", "finished-2": "🎗️", "finished-3": "🏵️", "finished-5": "⚜️", "top-10": "🔟", "top-25": "🎯", "top-50": "🎪", "top-75": "🎠", "decade-1930": "📻", "decade-1940": "🎙️", "decade-1950": "🚗", "decade-1960": "🌼", "decade-1970": "🪩", "decade-1980": "📼", "decade-1990": "💾", "decade-2000": "📀", "decade-2010": "📱", "decade-2020": "🤖", "decades-3": "🕰️", "decades-5": "⏳", "decades-8": "⌛", "genre-action": "💥", "genre-comedy": "😂", "genre-drama": "🎭", "genre-family": "👨\u200d👩\u200d👧\u200d👦", "genre-animation": "🎨", "genre-adventure": "🧭", "genre-science-fiction": "🛸", "genre-fantasy": "🐉", "genre-romance": "💘", "genre-mystery": "🔎", "genre-thriller": "😱", "genre-documentary": "🦁", "genres-5": "🌈", "genres-10": "🦚", "rating-g": "🧸", "rating-pg": "🎟️", "rating-pg-13": "🎫", "spin-1": "🎡", "spin-10": "🎰", "spin-25": "🎲", "spin-50": "🃏", "spin-100": "🍀", "ready-1": "🔓", "ready-10": "🗝️", "ready-50": "🔑", "tv-1": "📡", "tv-5": "🛋️", "tv-10": "📺", "tv-chart": "🎬", "movies-10": "🍿", "movies-50": "🥤", "movies-100": "🎥", "distinct-10": "📚", "distinct-25": "📖", "distinct-50": "📕", "distinct-75": "📗", "distinct-100": "📘", "day-3": "🔥", "day-5": "⚡", "day-10": "🌪️", "days-3": "📅", "days-7": "🗓️", "days-30": "🌗"};
 for (const a of A) if (ICONS[a.id]) a.icon=ICONS[a.id];
 module.exports = { ACHIEVEMENTS: A, buildStats };
