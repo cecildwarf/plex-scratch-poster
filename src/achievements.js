@@ -433,25 +433,35 @@ const CONTINENTS=[
  ['Oceania',/moana|finding nemo|finding dory|the rescuers down under|happy feet/i],
  ['Antarctica',/march of the penguins|happy feet|eight below|the thing/i]];
 const TRUE_STORY=/apollo 13|hidden figures|the blind side|remember the titans|sully|the imitation game|a beautiful mind|the king.s speech|12 years a slave|schindler|the social network|moneyball|the pursuit of happyness|catch me if you can|the theory of everything|the greatest showman|hacksaw ridge|dunkirk|darkest hour|bohemian rhapsody|rocketman|elvis|oppenheimer|ford v ferrari|the irishman|american sniper|captain phillips|argo|zero dark thirty|the big short|spotlight|the blind side|invictus|soul surfer|the rookie|42\b|42:|race\b|eddie the eagle|the walk|everest|127 hours|into the wild|the founder|jobs|steve jobs|the disaster artist|i, tonya|battle of the sexes|on the basis of sex|just mercy|harriet|the aeronauts|the courier|the last duel|king richard|the eyes of tammy faye|respect|spencer|the united states vs|tick, tick|being the ricardos|licorice pizza/i;
+const assignUnique=(criteria,films,match)=>{
+  const used=new Set(),out=new Map();
+  const order=criteria.map((c,i)=>[films.filter(f=>match(c,f)).length,i,c]).sort((a,b)=>a[0]-b[0]);
+  for(const [,,c] of order){
+    const f=films.find(x=>!used.has(x.guid)&&match(c,x));
+    if(f){used.add(f.guid);out.set(c,f);}
+  }
+  return out;};
 const watchedFilms=s=>(s.library||[]).filter(l=>l.watched&&l.type!=='show');
 const PICKS2=[
  ['colour-wheel','Colour Wheel','Watch films with 6 different colours in the title','🎨',s=>{
    const colours=['red','orange','yellow','green','blue','purple','pink','black','white','gold','silver','brown','grey','gray'];
-   const found=new Map();
-   for(const f of watchedFilms(s))for(const c of colours)
-     if(new RegExp('\\b'+c+'\\b','i').test(f.title)&&!found.has(c))found.set(c,f);
+   const found=assignUnique(colours,watchedFilms(s),
+     (c,f)=>new RegExp('\\b'+c+'\\b','i').test(f.title));
    return {progress:Math.min(found.size,6),target:6,
      list:[...found.entries()].map(([c,f])=>({title:`${c}: ${f.title}`,year:null,watched:true})),
      notable:null};}],
  ['around-world','Around the World','Watch films set on 5 different continents','🌍',s=>{
-   const rows=CONTINENTS.map(([name,re])=>{
-     const f=watchedFilms(s).find(x=>re.test(x.title));return {name,f};});
+   const assigned=assignUnique(CONTINENTS.map(c=>c[0]),watchedFilms(s),
+     (name,f)=>CONTINENTS.find(c=>c[0]===name)[1].test(f.title));
+   const rows=CONTINENTS.map(([name])=>({name,f:assigned.get(name)}));
    const done=rows.filter(r=>r.f);
    return {progress:Math.min(done.length,5),target:5,
      list:rows.map(r=>({title:`${r.name}${r.f?': '+r.f.title:''}`,year:null,watched:!!r.f})),
      notable:done.length>=5?{guid:done[4].f.guid,title:done[4].f.title}:null};}],
  ['true-story','Based on a True Story','Watch 5 films based on true stories','📖',s=>{
-   const done=watchedFilms(s).filter(f=>TRUE_STORY.test(f.title));
+   const seen=new Set();
+   const done=watchedFilms(s).filter(f=>TRUE_STORY.test(f.title)
+     &&!seen.has(f.title.toLowerCase())&&seen.add(f.title.toLowerCase()));
    return {progress:Math.min(done.length,5),target:5,
      list:done.slice(0,12).map(f=>({title:f.title,year:f.year||null,watched:true})),
      notable:done.length>=5?{guid:done[4].guid,title:done[4].title}:null};}],
