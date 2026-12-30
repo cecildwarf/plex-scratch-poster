@@ -182,7 +182,7 @@ async function loadProfiles() {
   try {
     const { profiles } = await api('/api/auth/profiles');
     if (!profiles?.length) return;
-    const lb=document.querySelector('#login-btn'); if(lb) lb.hidden=true;
+    const lb=document.querySelector('#plex-btn'); if(lb) lb.hidden=true;
     wrap.innerHTML = `<div class="profile-grid">${profiles.map(pr => `
       <button class="profile-card" data-profile="${pr.id}" data-protected="${pr.protected ? 1 : ''}">
         ${pr.thumb ? `<img src="${esc(pr.thumb)}" alt="">`
