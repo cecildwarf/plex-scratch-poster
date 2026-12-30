@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=152" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=162" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1055,7 +1055,7 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=15" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=16" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
@@ -1081,6 +1081,7 @@ function openAchievementScratch(a) {
     <div class="scratch-stage">${achievementArt(a)}<canvas id="scratch-canvas"></canvas></div>
     <p class="sub" id="scratch-pct">0% scratched</p>
     ${a.notable?`<p class="score-line" id="ach-notable" hidden>Earned with <b>${esc(a.notable.title)}</b></p>`:''}
+    ${a.list?`<div class="ach-list" id="ach-reveal-list" hidden>${a.list.map(l=>`<div class="ach-list-row${l.watched?' done':''}"><span>${l.watched?'✓':'○'}</span> ${esc(l.title)}${l.year?` (${l.year})`:''}</div>`).join('')}</div>`:''}
     <button class="btn secondary" id="scratch-reveal">Reveal it for me</button>
     <button class="btn secondary" id="scratch-close">Close</button>`);
   modal.querySelector('#scratch-close').onclick = closeModal;
@@ -1104,6 +1105,7 @@ function openAchievementScratch(a) {
     modal.querySelector('#scratch-pct').textContent = 'Revealed!';
     modal.querySelector('#scratch-close').hidden = true;
     const nb = modal.querySelector('#ach-notable'); if (nb) nb.hidden = false;
+    const rl = modal.querySelector('#ach-reveal-list'); if (rl) rl.hidden = false;
     canvas.style.transition='opacity .5s'; canvas.style.opacity='0';
     celebrate();
     try { await api(`/api/achievements/${a.id}/scratch`,{method:'POST'}); }
