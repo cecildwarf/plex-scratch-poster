@@ -6,7 +6,7 @@ const state = {
   me: null, view: 'home', chart: null, genres: [],
   settings: { sound: true, haptics: true, reducedMotion: false, defaultVisibility: 'users' },
 };
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+const esc = s => String(s ?? '').replace(/&amp;/g,'&').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reducedMotion = () => state.settings.reducedMotion ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
