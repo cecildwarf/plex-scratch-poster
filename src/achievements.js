@@ -259,7 +259,14 @@ const DATED=[
  ['may-fourth','May the Fourth','Watch a Star Wars film on May 4','⚔️',onDay(5,4,titleIs(/star wars/i))],
  ['pi-day','Pi Day','Watch Life of Pi on March 14','🥧',onDay(3,14,titleIs(/life of pi/i))],
  ['independence-day','Independence Day','Watch Independence Day on July 4','🎆',onDay(7,4,titleIs(/independence day/i))],
- ['future-day','Back to the Future Day','Watch Back to the Future on October 21','🚗',onDay(10,21,titleIs(/back to the future/i))],
+ ['directors-chair',"Director's Chair",'Watch 5 films by the same director','🎬',s=>{
+   const counts=new Map();
+   for(const f of (s.library||[]).filter(l=>l.watched&&l.type!=='show'))
+     for(const d of f.directors||[])counts.set(d,(counts.get(d)||0)+1);
+   const best=[...counts.entries()].sort((a,b)=>b[1]-a[1])[0];
+   return {progress:Math.min(best?best[1]:0,5),target:5,
+     list:best?[{title:`${best[0]} — ${best[1]} film${best[1]===1?'':'s'}`,year:null,watched:true}]:[],
+     notable:null};}],
  ['halloween-night','Halloween Night','Watch a mystery or thriller on October 31','🎃',onDay(10,31,i=>i.genres.includes('Mystery')||i.genres.includes('Thriller'))],
  ['christmas-eve','Christmas Eve','Watch a Christmas film on December 24','🎄',onDay(12,24,titleIs(/christmas|santa|elf|grinch/i))],
  ['new-years-eve','New Year\'s Eve','Finish a film on December 31','🥂',onDay(12,31,()=>true)],
@@ -301,13 +308,14 @@ const CHAINS = [
    ['Apollo 13 — reach the Moon', /^apollo 13$/i],
    ['The Martian — survive Mars', /^the martian$/i]])],
  ['live-a-life','Live a Life','Date, marry, raise the kids','💍', chain([
-   ['10 Things I Hate About You — dating', /^10 things i hate about you$/i],
+   ['Legally Blonde — dating', /^legally blonde$/i],
    ['Father of the Bride — marriage', /^father of the bride$/i],
    ['Cheaper by the Dozen — raising kids', /^cheaper by the dozen$/i]])],
- ['pirates-life',"Pirate's Life",'Find the map, sail, claim the island','🏴‍☠️', chain([
-   ['Treasure Island — the map', /^treasure island$/i],
-   ['Pirates of the Caribbean — the voyage', /pirates of the caribbean/i],
-   ['Swiss Family Robinson — the island', /^swiss family robinson$/i]])],
+ ['question-everything','Question Everything','Watch a film with a question mark in the title','❓',s=>{
+   const done=(s.library||[]).filter(l=>l.watched&&l.type!=='show'&&/\?/.test(l.title||''));
+   return {progress:done.length?1:0,target:1,
+     list:done.slice(0,1).map(f=>({title:f.title,year:f.year||null,watched:true})),
+     notable:done.length?{guid:done[0].guid,title:done[0].title}:null};}],
  ['wizards-path',"Wizard's Path",'Apprentice, school, master','🧙', chain([
    ['The Sword in the Stone — the apprentice', /^the sword in the stone$/i],
    ["Harry Potter and the Sorcerer's Stone — the school", /harry potter and the (sorcerer|philosopher)/i],
@@ -536,7 +544,10 @@ function possibleCheck(id,s){
     case 'may-fourth':return titleNeed(/star wars/i,'A Star Wars film');
     case 'pi-day':return titleNeed(/life of pi/i,'Life of Pi');
     case 'independence-day':return titleNeed(/^independence day$/i,'Independence Day');
-    case 'future-day':return titleNeed(/back to the future/i,'Back to the Future');
+    case 'directors-chair':{const counts=new Map();
+      for(const f of lib)for(const d of f.directors||[])counts.set(d,(counts.get(d)||0)+1);
+      return need([...counts.values()].some(n=>n>=5),'No director with 5 films on the server');}
+    case 'question-everything':return titleNeed(/\?/,'A film with ? in the title');
     case 'leap-day':return titleNeed(/^leap year$|^leap!$/i,'Leap Year or Leap!');
     case 'halloween-night': case 'spooky-season': case 'friday-13th':
       return need(genre('Mystery')||genre('Thriller'),'No mystery or thriller on the server');
@@ -550,10 +561,8 @@ function possibleCheck(id,s){
     case 'royal-court':return titleNeed(/king|queen|prince|princess|royal|crown/i,'A royal film');
     case 'space-race':return need(has(/^october sky$/i)&&has(/^apollo 13$/i)&&has(/^the martian$/i),
       'Missing '+[!has(/^october sky$/i)&&'October Sky',!has(/^apollo 13$/i)&&'Apollo 13',!has(/^the martian$/i)&&'The Martian'].filter(Boolean).join(', '));
-    case 'live-a-life':return need(has(/^10 things i hate about you$/i)&&has(/^father of the bride$/i)&&has(/^cheaper by the dozen$/i),
-      'Missing '+[!has(/^10 things i hate about you$/i)&&'10 Things I Hate About You',!has(/^father of the bride$/i)&&'Father of the Bride',!has(/^cheaper by the dozen$/i)&&'Cheaper by the Dozen'].filter(Boolean).join(', '));
-    case 'pirates-life':return need(has(/^treasure island$/i)&&has(/pirates of the caribbean/i)&&has(/^swiss family robinson$/i),
-      'Missing '+[!has(/^treasure island$/i)&&'Treasure Island',!has(/pirates of the caribbean/i)&&'Pirates of the Caribbean',!has(/^swiss family robinson$/i)&&'Swiss Family Robinson'].filter(Boolean).join(', '));
+    case 'live-a-life':return need(has(/^legally blonde$/i)&&has(/^father of the bride$/i)&&has(/^cheaper by the dozen$/i),
+      'Missing '+[!has(/^legally blonde$/i)&&'Legally Blonde',!has(/^father of the bride$/i)&&'Father of the Bride',!has(/^cheaper by the dozen$/i)&&'Cheaper by the Dozen'].filter(Boolean).join(', '));
     case 'wizards-path':return need(has(/^the sword in the stone$/i)&&has(/harry potter and the (sorcerer|philosopher)/i)&&has(/^the sorcerer'?s apprentice$/i),
       'Missing '+[!has(/^the sword in the stone$/i)&&'The Sword in the Stone',!has(/harry potter and the (sorcerer|philosopher)/i)&&"Harry Potter and the Sorcerer's Stone",!has(/^the sorcerer'?s apprentice$/i)&&"The Sorcerer's Apprentice"].filter(Boolean).join(', '));
     case 'colour-wheel':{const cols=['red','orange','yellow','green','blue','purple','pink','black','white','gold','silver','brown','grey','gray'];

@@ -156,7 +156,7 @@ function viewLogin() {
     ? '<button class="btn teal" id="demo-btn">▶ Try the demo board</button>' : '';
   app.innerHTML = `<div class="login-wrap">
     <div class="login-poster">
-      <img class="login-logo" src="/logo.webp?v=172" alt="The Gilded Hundred" width="900" height="506">
+      <img class="login-logo" src="/logo.webp?v=182" alt="The Gilded Hundred" width="900" height="506">
       <div class="best">BEST</div><div class="hundred">100</div>
       <div class="films">FILMS ON THE SERVER</div>
     </div>
@@ -1066,7 +1066,7 @@ async function viewAchievements() {
 }
 
 function badgeArt(a, big) {
-  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=17" alt="${esc(a.name)} badge" loading="lazy">`;
+  return `<img class="badge-img" src="/badge/${a.rank}.webp?v=18" alt="${esc(a.name)} badge" loading="lazy">`;
 }
 
 function achievementArt(a) {
