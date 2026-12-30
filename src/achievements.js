@@ -358,7 +358,7 @@ const TRIPLE = [['triple-threat','Triple Threat',
     if(!best||roles>best.roles)best={name,p,roles};
   }
   if(!best)return cnt(0,3);
-  const row=(label,film)=>({title:`${best.name} ${label}${film?': '+film.title:''}`,year:null,watched:!!film});
+  const row=(label,film)=>({title:`${best.name} ${label}${film?': '+film.title:''}`,year:null,watched:!!film?.watched});
   return {progress:best.roles,target:3,
     list:[row('directed',best.p.directed),row('acted in',best.p.acted),row('voiced',best.p.voiced)]
       .filter(r=>r.watched),
