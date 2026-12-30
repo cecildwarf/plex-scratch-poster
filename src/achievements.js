@@ -90,9 +90,9 @@ for (const n of [3,7,30])
   add(`days-${n}`,`${n} Scratch Days`,`Scratch on ${n} different days`,'📅',
     s=>cnt(s.scratchDays,n));
 add('weekend','Weekend Watcher','Scratch a tile on a weekend','🌤️',
-  s=>cnt(s.scratched.some(i=>i.scratchedAt&&[0,6].includes(new Date(i.scratchedAt*1000).getDay()))?1:0,1));
+  s=>cnt(s.scratched.some(i=>{const p=parts(i.scratchedAt);return p&&(p.weekday==='Sat'||p.weekday==='Sun');})?1:0,1));
 add('weekday','Weekday Watcher','Scratch a tile on a weekday','💼',
-  s=>cnt(s.scratched.some(i=>i.scratchedAt&&![0,6].includes(new Date(i.scratchedAt*1000).getDay()))?1:0,1));
+  s=>cnt(s.scratched.some(i=>{const p=parts(i.scratchedAt);return p&&p.weekday!=='Sat'&&p.weekday!=='Sun';})?1:0,1));
 // Eras
 add('pre-1950','Golden Age','Scratch a film from before 1950','🎞️',
   s=>{const it=s.scratched.find(i=>i.year&&i.year<1950);return cnt(it?1:0,1,it);});
@@ -133,7 +133,7 @@ function buildStats({ charts, items, spins, library }) {
   }
   const days = new Map();
   for (const i of scratched) if (i.scratchedAt) {
-    const d=new Date(i.scratchedAt*1000).toDateString();
+    const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Denver'}).format(new Date(i.scratchedAt*1000));
     days.set(d,(days.get(d)||0)+1);
   }
   return {
@@ -187,8 +187,16 @@ const UNIQUE = [
  ['double-feature','Double Feature','Scratch 2 tiles in one day','🎞️',s=>cnt(s.bestDay,2)],
  ['marathon','Marathon','Scratch 4 tiles in one day','🏃',s=>cnt(s.bestDay,4)],
  ['weekend-warrior','Weekend Warrior','Scratch 3 tiles across one weekend','🌤️',s=>{
-   const wk=s.scratched.filter(i=>{const p=parts(i.scratchedAt);return p&&(p.weekday==='Sat'||p.weekday==='Sun');});
-   return cnt(Math.min(wk.length,3),3);}],
+   const byWeekend={};
+   for(const i of s.scratched){ if(!i.scratchedAt) continue;
+     const d=new Date(i.scratchedAt*1000);
+     const key=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(d);
+     const p=parts(i.scratchedAt);
+     if(p.weekday==='Sat') byWeekend[key]=(byWeekend[key]||0)+1;
+     if(p.weekday==='Sun'){ const sat=new Date(d.getTime()-86400000);
+       const k=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(sat);
+       byWeekend[k]=(byWeekend[k]||0)+1; } }
+   return cnt(Math.max(0,...Object.values(byWeekend)),3);}],
  ['dinosaurs','Befriend the Dinosaurs','Watch every dinosaur film on the server','🦕',
    titleSet(/jurassic|dinosaur|land before time|good dinosaur|\bdino\b|prehistoric/i)],
  ['dragons','Dragon Friend','Watch every dragon film on the server','🐉',
@@ -211,7 +219,7 @@ const UNIQUE = [
    return cnt(span>=100?2:Math.min(y.length,1),2);}],
  ['time-twins','Time Twins','Scratch two films from the same year','⏳',s=>{
    const seen={}; let dup=0; for(const i of s.scratched){ if(i.year&&seen[i.year])dup=1; seen[i.year]=1; }
-   return cnt(dup,1);}],
+   return cnt(dup?2:Math.min(s.scratched.filter(i=>i.year).length,1),2);}],
  ['palindrome','Palindrome','Scratch a film from a palindrome year','🪞',s=>{
    const it=s.scratched.find(i=>i.year&&String(i.year)===String(i.year).split('').reverse().join(''));
    return cnt(it?1:0,1,it);}],
@@ -228,7 +236,7 @@ const UNIQUE = [
    const by={}; let found=null;
    for(const i of s.scratched){ const k=(i.title||'').toLowerCase();
      if(by[k]&&by[k]!==i.year) found=i; by[k]=i.year; }
-   return cnt(found?1:0,1,found);}],
+   return cnt(found?2:Math.min(s.scratched.length,1),2,found);}],
  ['number-title','Number in the Title','Scratch a title containing a number','🔢',s=>{
    const it=s.scratched.find(i=>/\d/.test(i.title||''));
    return cnt(it?1:0,1,it);}],
